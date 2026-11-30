@@ -147,6 +147,12 @@ class Jogador(SerVivo, ABC):
         return self.VELOCIDADE * self.mult_velocidade * self.multiplicador("velocidade")
 
     @property
+    def chance_de_critico(self):
+        """A chance de crítico de agora: a fixa (itens, habilidades, loja) mais a dos bônus temporários (Modo Turbo:
+        um bônus "critico" de 1,5 soma 50%)."""
+        return self.chance_critico + self.multiplicador("critico") - 1
+
+    @property
     def multiplicador_dano(self):
         return self.mult_dano * self.multiplicador("dano")
 

@@ -314,6 +314,106 @@ class OndaDoPlantao(EfeitoAnimado):
         pygame.draw.ellipse(tela, self.COR, pygame.Rect(0, 0, raio * 2, raio).move(round(c.x - raio), round(c.y - raio / 2)), 4)
 
 
+class AuraQueFere(Efeito):
+    """Uma área presa ao aluno que fere quem está dentro, cada inimigo uma vez a cada INTERVALO_POR_INIMIGO
+    segundos, enquanto dura (as asas da Revisão, o anel do LEVEL UP!, a descarga do Modo Turbo). Quem herda diz o
+    que acontece depois de cada golpe (`ao_ferir`) e como se desenha."""
+
+    camada = 1
+    INTERVALO_POR_INIMIGO = 0.5
+
+    def __init__(self, dono, raio, dano, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao, raio)
+        self.dono = dono
+        self.dano = dano
+        self._feridos = {}
+
+    def esta_visivel(self, camera):
+        return True
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+        for inimigo in list(self._feridos):
+            self._feridos[inimigo] -= dt
+            if self._feridos[inimigo] <= 0:
+                del self._feridos[inimigo]
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
+            if inimigo in self._feridos:
+                continue
+            self._feridos[inimigo] = self.INTERVALO_POR_INIMIGO
+            jogo.causar_dano(inimigo, self.dano, inimigo.posicao - self.posicao)
+            self.ao_ferir(inimigo, jogo)
+
+    def ao_ferir(self, inimigo, jogo):
+        """Gancho: o que acontece depois de cada golpe."""
+
+    @property
+    def alfa(self):
+        return round(230 * max(0.0, min(1.0, self.tempo / 0.2, (self.duracao - self.tempo) / 0.3)))
+
+    def desenhar_quadro(self, tela, camera, pasta, animacao, quadros_por_segundo, largura, deslocamento=(0, 0)):
+        """Desenha a arte em laço com a largura dada (True) ou devolve False se ela não existe."""
+        tira = Recursos.animacoes(pasta).get(animacao)
+        if tira is None:
+            return False
+        quadros = tira.quadros
+        imagem = quadros[int(self.tempo * quadros_por_segundo) % len(quadros)]
+        imagem = pygame.transform.smoothscale(imagem, (round(largura), round(largura * imagem.get_height() / imagem.get_width())))
+        imagem.set_alpha(self.alfa)
+        c = camera.para_tela(self.posicao + deslocamento)
+        tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
+        return True
+
+    def desenhar_circulo(self, tela, camera, cor):
+        c = camera.para_tela(self.posicao)
+        sup = pygame.Surface((self.raio * 2 + 6, self.raio * 2 + 6), pygame.SRCALPHA)
+        meio = (self.raio + 3, self.raio + 3)
+        pygame.draw.circle(sup, (*cor, self.alfa // 5), meio, self.raio)
+        pygame.draw.circle(sup, (*cor, self.alfa), meio, self.raio, 3)
+        tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
+
+
+class AnelDeLevelUp(AuraQueFere):
+    """LEVEL UP! do Gamer: um anel elétrico em volta dele por 5 s que fere quem encosta."""
+
+    INTERVALO_POR_INIMIGO = 0.5
+    COR = (90, 170, 255)
+
+    def desenhar(self, tela, camera):
+        if not self.desenhar_quadro(tela, camera, "anel_level_up", "girar", 14, self.raio * 2, (0, 12)):
+            self.desenhar_circulo(tela, camera, self.COR)
+
+
+class DescargaTurbo(AuraQueFere):
+    """A descarga que abre o Modo Turbo do Gamer: fere em volta duas vezes no pouco mais de 1 s que dura."""
+
+    INTERVALO_POR_INIMIGO = 40 / 60
+    RAIO = 140
+    DURACAO = 70 / 60
+    COR = (120, 200, 255)
+
+    def __init__(self, dono, dano):
+        super().__init__(dono, self.RAIO, dano, self.DURACAO)
+
+    def desenhar(self, tela, camera):
+        if not self.desenhar_quadro(tela, camera, "descarga_turbo", "explodir", 10, self.raio * 2.2):
+            self.desenhar_circulo(tela, camera, self.COR)
+
+
+class ChoqueDaPilha(EfeitoAnimado):
+    """O choque da pilha do Gamer, em volta de onde ela foi pega."""
+
+    PASTA_SPRITE = "choque_da_pilha"
+    DURACAO = 0.4
+
+    def __init__(self, posicao, raio):
+        super().__init__(pygame.Vector2(posicao), self.DURACAO, raio)
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (255, 230, 90), (round(c.x), round(c.y)), max(4, round(self.raio * self.fracao)), 3)
+
+
 class FaiscaDoTeclado(FaiscaDeImpacto):
     """A faísca verde-terminal da tecla do Programador acertando."""
 
@@ -330,6 +430,12 @@ class FaiscaDaCaneta(FaiscaDeImpacto):
     """A faísca vermelha do visto da Caneta acertando."""
 
     PASTA_SPRITE = "faisca_monitor"
+
+
+class FaiscaDoControle(FaiscaDeImpacto):
+    """A faísca azul-RGB dos botões do Controle do Gamer acertando."""
+
+    PASTA_SPRITE = "faisca_gamer"
 
 
 class ClaraoDoCodigo(EfeitoAnimado):

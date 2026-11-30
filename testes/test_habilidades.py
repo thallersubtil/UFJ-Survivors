@@ -413,33 +413,58 @@ def test_revisao_para_prova_reforca_e_as_asas_ferem_e_curam(jogo_limpo):
 
 # ---------------------------------------------------------------- Gamer
 
-def test_frame_perfect_rolando_no_ultimo_instante(jogo_limpo):
+def test_pilha_nova_cai_de_quem_morre_e_da_experiencia_e_choque(jogo_limpo):
+    from jogo.coletaveis.coletaveis import PilhaCarregada
     jogo = jogo_limpo(Gamer)
+    heroi = jogo.jogador
+    heroi.armas = []
+    pilha = pegar(jogo, 0)
+    jogo.rng.random = lambda: 0.0
+    morto = colocar(jogo, (300, 0), escala=50)
+    pilha.ao_eliminar(morto, heroi, jogo)
+    jogo._incorporar_novas()
+    [caida] = [e for e in jogo.entidades if isinstance(e, PilhaCarregada)]
+    assert caida.experiencia == max(1, round(morto.valor_em_experiencia * pilha.EXPERIENCIA_EXTRA[0]))
+    perto = colocar(jogo, (300, 40), escala=50)
+    antes = heroi.experiencia
+    caida.ao_coletar(jogo)
+    assert heroi.experiencia > antes or heroi.nivel > 1
+    assert perto.travado > 0 and perto.vida < perto.vida_maxima
+    caida.atraido = False
+    caida.puxar_experiencia()                           # o Ímã também puxa a pilha
+    assert caida.atraido
+
+
+def test_nivel_do_jogador_cresce_com_o_nivel(jogo_limpo):
+    from jogo.jogador.habilidades import NivelDoJogador
+    jogo = jogo_limpo(Gamer)
+    heroi = jogo.jogador
     pegar(jogo, 1)
-    colocar(jogo, (40, 0), "calculadora")
-    jogo.jogador.rolar(jogo)
-    assert jogo.lentidao > 0 and jogo.jogador.tem_bonus("frame_perfect")
+    base = heroi.mult_dano
+    heroi.nivel = 20
+    heroi.recalcular_atributos()
+    assert heroi.mult_dano == pytest.approx(base / (1 + NivelDoJogador.DANO_POR_NIVEL[0]) * (1 + 0.20))
+    assert heroi.chance_critico == pytest.approx(2 * NivelDoJogador.CRITICO_A_CADA_10[0])
 
 
-def test_rolar_longe_do_perigo_nao_e_frame_perfect(jogo_limpo):
+def test_level_up_solta_um_anel_que_fere_a_cada_nivel(jogo_limpo):
+    from jogo.efeitos import AnelDeLevelUp
     jogo = jogo_limpo(Gamer)
-    pegar(jogo, 1)
-    jogo.jogador.rolar(jogo)
-    assert jogo.lentidao == 0 and not jogo.jogador.tem_bonus("frame_perfect")
-
-
-def test_combo_conta_acertos_e_zera_ao_levar_dano(jogo_limpo):
-    jogo = jogo_limpo(Gamer)
-    combo = pegar(jogo, 2)
-    alvo = colocar(jogo, (300, 0), "pente_ram", escala=1000)
-    for _ in range(49):
-        jogo.causar_dano(alvo, 1)
-    assert combo.contador == "COMBO 49/50"
-    jogo.causar_dano(alvo, 1)
-    assert jogo.jogador.tem_bonus("combo") and jogo.jogador.multiplicador("golpe_duplo") == pytest.approx(1.2)
-    jogo.causar_dano(alvo, 1)
-    jogo.ferir_jogador(5)
-    assert combo.acertos == 0
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    pegar(jogo, 2)
+    alvo = colocar(jogo, (60, 0), "pente_ram", escala=50)
+    alvo.travar(30)
+    heroi.ao_subir_de_nivel(jogo)
+    jogo._incorporar_novas()
+    [anel] = [e for e in jogo.entidades if isinstance(e, AnelDeLevelUp)]
+    assert anel.duracao == pytest.approx(5.0)
+    rodar(jogo, 0.1)
+    vida = alvo.vida
+    assert vida < alvo.vida_maxima
+    rodar(jogo, 0.6)
+    assert alvo.vida < vida                             # fere de novo a cada meio segundo
 
 
 # ---------------------------------------------------------------- Calouro
@@ -519,22 +544,10 @@ def test_gabarito_marca_tambem_mini_chefe(jogo_limpo):
     assert tia.marcado
 
 
-def test_camera_lenta_nao_atrasa_o_relogio_do_semestre(jogo_limpo):
-    from jogo.fase import Semestre
-    jogo = jogo_limpo(Gamer)
-    jogo.fase = Semestre()
-    jogo.camera_lenta(1.0)
-    antes_placar, antes_fase = jogo.placar.tempo, jogo.fase.tempo
-    for _ in range(30):
-        jogo.atualizar(1 / 30)
-    assert jogo.placar.tempo - antes_placar == pytest.approx(1.0)
-    assert jogo.fase.tempo - antes_fase == pytest.approx(1.0)
-
-
 def test_cada_habilidade_e_especial_tem_o_proprio_icone():
-    from jogo.jogador.especiais import Calourada, TelaAzul, ViradaDeNoite
+    from jogo.jogador.especiais import Calourada, ModoTurbo, ViradaDeNoite
     from jogo.nucleo.recursos import Recursos
-    classes = list(HABILIDADES) + [TelaAzul, Calourada, ViradaDeNoite]
+    classes = list(HABILIDADES) + [ModoTurbo, Calourada, ViradaDeNoite]
     icones = [c.ICONE for c in classes]
     assert all((Recursos.pasta / icone).is_file() for icone in icones)
     assert len(set(icones)) == len(icones)               # nenhum ícone repetido entre elas

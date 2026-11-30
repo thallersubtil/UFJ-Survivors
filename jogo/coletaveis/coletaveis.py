@@ -3,7 +3,7 @@ import math
 from abc import ABC, abstractmethod
 
 from jogo.config import Cor
-from jogo.efeitos import TextoFlutuante
+from jogo.efeitos import ChoqueDaPilha, TextoFlutuante
 from jogo.nucleo.colisao import Colisao
 from jogo.nucleo.animacao import Animador
 from jogo.nucleo.desenho import desenhar_sprite
@@ -106,6 +106,31 @@ class CopoDeCafe(Coletavel):
     def ao_coletar(self, jogo):
         jogo.jogador.ao_pegar_cafe(jogo)
         jogo.adicionar(TextoFlutuante("CAFÉ!", self.posicao, Cor.CAFE, 18))
+        Recursos.tocar("coleta", 0.4)
+
+
+class PilhaCarregada(Coletavel):
+    """A pilha da Pilha Nova do Gamer: dá experiência extra e um choque nos inimigos em volta de onde foi pega. O
+    Ímã também a puxa."""
+    IMAGEM = "sprites/pilha_carregada/parado-1.png"   # um quadro só: a própria tira
+    ALTURA = 28
+    RAIO_DO_CHOQUE = 120
+    CHOQUE = 0.5                  # segundos parados
+    DANO_DO_CHOQUE = 3
+
+    def __init__(self, posicao, experiencia):
+        super().__init__(posicao)
+        self.experiencia = experiencia
+
+    def puxar_experiencia(self):
+        self.atraido = True
+
+    def ao_coletar(self, jogo):
+        jogo.dar_experiencia(self.experiencia)
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.RAIO_DO_CHOQUE):
+            inimigo.travar(self.CHOQUE)
+            jogo.causar_dano(inimigo, self.DANO_DO_CHOQUE * jogo.jogador.multiplicador_dano)
+        jogo.adicionar(ChoqueDaPilha(self.posicao, self.RAIO_DO_CHOQUE))
         Recursos.tocar("coleta", 0.4)
 
 

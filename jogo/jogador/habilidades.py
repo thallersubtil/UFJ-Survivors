@@ -4,9 +4,10 @@ Números de partida: o balanceamento (marco M5 do plano do semestre) ajusta. Cad
 assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 """
 
+from jogo.coletaveis.coletaveis import PilhaCarregada
 from jogo.config import Cor
-from jogo.efeitos import (EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, OndaDoPlantao, PulsoDeCura,
-                          SeloDeImobilizar, TextoFlutuante)
+from jogo.efeitos import (AnelDeLevelUp, EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, OndaDoPlantao,
+                          PulsoDeCura, SeloDeImobilizar, TextoFlutuante)
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
@@ -234,7 +235,7 @@ class CriticoNatural(Habilidade):
         """Nada fixo: o efeito vem dos críticos."""
 
     def multiplicar_critico(self, multiplicador, inimigo, jogador, jogo):
-        if jogo.rng.random() >= jogador.chance(jogador.chance_critico):
+        if jogo.rng.random() >= jogador.chance(jogador.chance_de_critico):
             return multiplicador
         avisar(jogo, inimigo, "CRÍTICO NATURAL!", (255, 214, 90), 16)
         return multiplicador - jogador.MULT_CRITICO + self.valor(self.ESTENDIDO)
@@ -385,79 +386,60 @@ class Gabarito(Habilidade):
 
 # ---------------------------------------------------------------- Gamer
 
-class Reflexo(Habilidade):
-    NOME = "Reflexo"
+class PilhaNova(Habilidade):
+    """Kit da Roboco (Battery Charged): quem morre pode deixar uma pilha. Pegar a pilha dá experiência extra e dá um
+    choque nos inimigos em volta. O Ímã também puxa as pilhas."""
+    NOME = "Pilha Nova"
     ICONE = "icones/reflexo.png"
-    RECARGA = (0.15, 0.30, 0.45)
-    DESCRICAO = "O rolamento recarrega 15% mais rápido."
-    MELHORIAS = ("30% mais rápido.", "45% mais rápido.")
+    CHANCE = (0.10, 0.15, 0.20)
+    EXPERIENCIA_EXTRA = (0.50, 0.75, 1.00)   # da experiência de quem morreu
+    DESCRICAO = "Cada inimigo eliminado tem 10% de chance de deixar uma pilha: ela dá +50% da experiência dele e " \
+                "dá um choque nos inimigos em volta."
+    MELHORIAS = ("15% de chance; +75% de experiência.", "20% de chance; +100% de experiência.")
 
     def aplicar(self, jogador):
-        jogador.mult_rolamento *= 1 - self.valor(self.RECARGA)
+        """Nada fixo: as pilhas caem das eliminações."""
+
+    def ao_eliminar(self, inimigo, jogador, jogo):
+        if jogo.rng.random() < jogador.chance(self.valor(self.CHANCE)):
+            experiencia = max(1, round(inimigo.valor_em_experiencia * self.valor(self.EXPERIENCIA_EXTRA)))
+            jogo.adicionar(PilhaCarregada(inimigo.posicao, experiencia))
 
 
-class FramePerfect(Habilidade):
-    """Gimmick do Gamer: rolar no último instante."""
-    NOME = "Frame Perfect"
+class NivelDoJogador(Habilidade):
+    """Kit da Roboco (Hi-Level): o Gamer fica mais forte a cada nível e mais certeiro a cada 10."""
+    NOME = "Nível do Jogador"
     ICONE = "icones/frame_perfect.png"
-    PERIGO = 90                      # px: um golpe a esta distância está "chegando"
-    CAMERA_LENTA = 1.0
-    DANO = (0.30, 0.45, 0.60)
-    DURACAO = 8.0
-    DESCRICAO = "Rolar no último instante antes de um golpe: câmera lenta por 1 s e +30% de dano por 8 s."
-    MELHORIAS = ("+45% de dano.", "+60% de dano.")
+    DANO_POR_NIVEL = (0.010, 0.011, 0.012)
+    CRITICO_A_CADA_10 = (0.03, 0.04, 0.05)
+    DESCRICAO = "+1% de dano por nível do aluno e +3% de chance de crítico a cada 10 níveis."
+    MELHORIAS = ("+1,1% de dano por nível; +4% de crítico a cada 10.", "+1,2% de dano por nível; +5% de crítico a cada 10.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o efeito está em `ao_rolar`."""
-
-    def ao_rolar(self, jogador, jogo):
-        if not self._golpe_chegando(jogador, jogo):
-            return
-        jogo.camera_lenta(self.CAMERA_LENTA)
-        jogador.adicionar_bonus(BonusTemporario("frame_perfect", "dano", 1 + self.valor(self.DANO), self.DURACAO))
-        avisar(jogo, jogador, "FRAME PERFECT!", (120, 200, 255), 22)
-
-    def _golpe_chegando(self, jogador, jogo):
-        if any(p.posicao.distance_to(jogador.posicao) <= self.PERIGO for p in jogo.grupos["projetil_inimigo"]):
-            return True
-        return any(i.posicao.distance_to(jogador.posicao) <= i.raio + jogador.raio + self.PERIGO / 2
-                   for i in jogo.inimigos_proximos(jogador.posicao, self.PERIGO))
+        jogador.mult_dano *= 1 + self.valor(self.DANO_POR_NIVEL) * jogador.nivel
+        jogador.chance_critico += self.valor(self.CRITICO_A_CADA_10) * (jogador.nivel // 10)
 
 
-class Combo(Habilidade):
-    NOME = "Combo"
+class LevelUp(Habilidade):
+    """Kit da Roboco (Robo-Discharge): a cada nível ganho, um anel elétrico envolve o Gamer por 5 s e fere quem
+    encosta. Vale do próximo nível depois de pegar a carta."""
+    NOME = "LEVEL UP!"
     ICONE = "icones/combo.png"
-    ACERTOS = 50
-    BONUS = (0.20, 0.30, 0.40)
-    DURACAO = 10.0
-    DESCRICAO = "50 acertos sem levar dano: +20% de velocidade e 20% de chance de golpe duplo por 10 s."
-    MELHORIAS = ("+30% de velocidade e de golpe duplo.", "+40% de velocidade e de golpe duplo.")
-
-    def __init__(self):
-        super().__init__()
-        self.acertos = 0
+    DURACAO = 5.0
+    DANO = (10, 12.5, 15)                # 100/125/150% (1% = 0,1)...
+    DANO_POR_NIVEL = 0.1                 # ...mais 1% por nível do aluno
+    RAIO = (90, 112, 162)                # 25% maior no nível 2 e 80% no 3
+    DESCRICAO = "A cada nível ganho, um anel elétrico te envolve por 5 s e fere quem encosta, mais forte quanto " \
+                "maior o seu nível."
+    MELHORIAS = ("Anel 25% maior e mais forte.", "Anel 80% maior e ainda mais forte.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o efeito vem dos acertos seguidos."""
+        """Nada fixo: o anel sai a cada nível."""
 
-    def ao_acertar(self, inimigo, jogador, jogo):
-        self.acertos += 1
-        if self.acertos < self.ACERTOS:
-            return
-        self.acertos = 0
-        bonus = self.valor(self.BONUS)
-        jogador.adicionar_bonus(BonusTemporario("combo", "velocidade", 1 + bonus, self.DURACAO))
-        jogador.adicionar_bonus(BonusTemporario("golpe_duplo", "golpe_duplo", 1 + bonus, self.DURACAO))
-        avisar(jogo, jogador, "COMBO!", (255, 120, 200), 22)
-
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        if dano > 0:
-            self.acertos = 0
-        return dano
-
-    @property
-    def contador(self):
-        return f"COMBO {self.acertos}/{self.ACERTOS}"
+    def ao_subir_de_nivel(self, jogador, jogo):
+        dano = (self.valor(self.DANO) + self.DANO_POR_NIVEL * jogador.nivel) * jogador.multiplicador_dano
+        jogo.adicionar(AnelDeLevelUp(jogador, self.valor(self.RAIO), dano, self.DURACAO))
+        avisar(jogo, jogador, "LEVEL UP!", (90, 170, 255), 22)
 
 
 # ---------------------------------------------------------------- Calouro
@@ -585,5 +567,5 @@ class CarroLotado(HabilidadeComRelogio):
 
 HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
                CriticoNatural, ImobilizarPessoa, OMestreManda, AlunoOuvinte, PlantaoDeDuvidas, Gabarito,
-               Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
+               PilhaNova, NivelDoJogador, LevelUp, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
                CaronaSolidaria, Buzina, CarroLotado)

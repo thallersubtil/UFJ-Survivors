@@ -60,12 +60,25 @@ KITS = {
         ("ouvinte_e_onda_6q.png", (0, 1, 2), "aluno_ouvinte", "correr", 46, "base"),
         ("ouvinte_e_onda_6q.png", (3, 4, 5), "onda_do_plantao", "explodir", 120, "centro"),
     ),
+    "gamer": (
+        ("botoes_e_disparo_6q.png", (0,), "botoes_gamer", "triangulo", 26),
+        ("botoes_e_disparo_6q.png", (1,), "botoes_gamer", "circulo", 26),
+        ("botoes_e_disparo_6q.png", (2,), "botoes_gamer", "xis", 26),
+        ("botoes_e_disparo_6q.png", (3,), "botoes_gamer", "quadrado", 26),
+        ("botoes_e_disparo_6q.png", (4, 5), "disparo_hi_spec", "voar", 56, "centro"),
+        ("faisca_e_anel_6q.png", (0, 1, 2), "faisca_gamer", "explodir", 56),
+        ("faisca_e_anel_6q.png", (3, 4, 5), "anel_level_up", "girar", 120, "centro"),
+        ("pilha_e_descarga_6q.png", (0,), "pilha_carregada", "parado", 30),
+        ("pilha_e_descarga_6q.png", (1, 2), "choque_da_pilha", "explodir", 120, "centro"),
+        ("pilha_e_descarga_6q.png", (3, 4, 5), "descarga_turbo", "explodir", 200, "centro"),
+    ),
 }
 
 # Folhas em faixa (uma linha só), cortadas nas colunas dadas em pixels da folha: (classe, folha, cortes, pasta,
 # animação, altura). As asas da Revisão vieram em três pares lado a lado, sem a grade de 3 x 2.
 FAIXAS = (
     ("monitor", "asas_3q.png", (610, 1276), "asas_da_revisao", "bater", 260),
+    ("gamer", "aura_turbo_3q.png", (630, 1270), "aura_turbo", "girar", 110),
 )
 
 # classe: (arte do pop-up do especial, altura em pixels de tela). Vai para assets/especiais/<classe>.png.
@@ -74,6 +87,7 @@ POPUPS = {
     "programador": ("especial_popup_chuuni.png", 230),
     "mestre_de_rpg": ("especial_popup_chuuni.png", 230),
     "monitor": ("especial_popup_chuuni.png", 230),
+    "gamer": ("especial_popup_chuuni.png", 230),
 }
 
 # classe: {ícone: folha}. Vai para assets/icones/<ícone>.png (64 x 64, como os outros).

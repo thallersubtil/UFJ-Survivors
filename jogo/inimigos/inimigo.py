@@ -139,7 +139,7 @@ class Inimigo(SerVivo, ABC):
         if self.reposiciona and \
                 self.posicao.distance_squared_to(jogo.jogador.posicao) > DISTANCIA_REPOSICIONAR ** 2:
             self.posicao = jogo.fase.posicao_de_nascimento(jogo)
-        if self.travado > 0:          # Tela Azul: não anda, não ataca e não encosta
+        if self.travado > 0:          # Imobilizar Pessoa, pilha, aluno ouvinte: não anda, não ataca e não encosta
             self.travado = max(0.0, self.travado - dt)
             return
         antes = pygame.Vector2(self.posicao)
@@ -258,7 +258,7 @@ class Inimigo(SerVivo, ABC):
         return self.posicao + falta.normalize() * passo
 
     def travar(self, duracao):
-        """Tela Azul: por um tempo, fica parado no lugar (quem tem tenacidade total nem sente)."""
+        """Imobilizar Pessoa, choque da pilha e encontrão do aluno ouvinte: por um tempo, fica parado no lugar (quem tem tenacidade total nem sente)."""
         self.travado = max(self.travado, duracao * (1 - self.TENACIDADE))
 
     def puxar(self, deslocamento):

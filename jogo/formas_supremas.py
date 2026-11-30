@@ -14,7 +14,7 @@ from jogo.efeitos import Efeito, GolpeClaude
 from jogo.nucleo.colisao import Colisao
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
-from jogo.projeteis.projeteis import (ControleRicochete, EstrelaGemini, MovimentoSerpente, PequiArremessado,
+from jogo.projeteis.projeteis import (EstrelaGemini, MovimentoSerpente, PequiArremessado,
                                       ProjetilDoHeroi)
 
 PASTA = "sprites/supremas/"
@@ -292,23 +292,6 @@ class AulaMagna(QuadroBrancoNoChao):
         resto = self.duracao - self.tempo
         desenhar_imagem(tela, camera, PASTA + "redemoinho.png", self.posicao, self.raio * 2.3, angulo=-self.tempo * 200,
                         alfa=150 if resto > 0.5 else 150 * resto / 0.5)
-
-
-class ControleLendario(ControleRicochete):
-    """Controle no máximo: cada ricochete aumenta o combo (mais dano) e o último acerto explode."""
-
-    IMAGEM = PASTA + "controle_lendario.png"
-    ALTURA = 36
-    GANHO_POR_COMBO = 0.2
-    RAIO_DO_FINAL = 120
-
-    def ao_acertar(self, inimigo, jogo):
-        tinha = self.ricochetes
-        super().ao_acertar(inimigo, jogo)
-        if self.ricochetes < tinha:
-            self.dano *= 1 + self.GANHO_POR_COMBO
-        else:                                   # não achou para onde ir ou acabou o combo: explode
-            jogo.adicionar(Estouro(self.posicao, self.RAIO_DO_FINAL, self.dano, excluir=inimigo))
 
 
 def golpe_em_cadeia(jogo, arma, dono, primeiro, dano, origem, saltos=4, alcance=280, perda=0.75):

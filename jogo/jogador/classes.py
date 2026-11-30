@@ -12,12 +12,11 @@ from jogo.armas.fusca import FuscaAzul
 from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
-from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, RodadaExtra, Stand, TelaAzul, ViradaDeNoite
-from jogo.jogador.habilidades import (AlunoOuvinte, Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, CriticoNatural,
-                                      Deadline, FramePerfect, Gabarito, ImobilizarPessoa,
-                                      OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus,
-                                      PlantaoDeDuvidas, PrimeiraFila, Reflexo, SedeDeAprender, Spoiler,
-                                      VeteranoCamarada)
+from jogo.jogador.especiais import Calourada, Lotacao, ModoTurbo, RevisaoParaProva, RodadaExtra, Stand, ViradaDeNoite
+from jogo.jogador.habilidades import (AlunoOuvinte, Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado,
+                                      CriticoNatural, Deadline, Gabarito, ImobilizarPessoa, LevelUp, NivelDoJogador,
+                                      OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus, PilhaNova,
+                                      PlantaoDeDuvidas, PrimeiraFila, SedeDeAprender, Spoiler, VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
 
@@ -112,22 +111,23 @@ class Monitor(Jogador):
 class Gamer(Jogador):
     NOME = "Gamer"
     COR = (60, 150, 255)
-    DESCRICAO = "Rápido e frágil. Vive rolando e trava o jogo dos inimigos."
+    DESCRICAO = "Rápido e frágil. Metralha botões e sobe de nível com estilo."
     VIDA = 55
     VELOCIDADE = 235
     IMAGEM = "sprites/gamer.png"
     PASTA_SPRITE = "gamer"
     RETRATO = "retratos/gamer.png"
+    ARTE_DO_ESPECIAL = "especiais/gamer.png"
     ROSTO = "rostos/gamer.png"
 
     def criar_arma_inicial(self):
         return Controle()
 
     def criar_habilidades(self):
-        return [Reflexo(), FramePerfect(), Combo()]
+        return [PilhaNova(), NivelDoJogador(), LevelUp()]
 
     def criar_especial(self):
-        return TelaAzul()
+        return ModoTurbo()
 
 
 class Calouro(Jogador):

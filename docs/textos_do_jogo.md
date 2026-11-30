@@ -41,13 +41,13 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Especial: Revisão para Prova — Por 10 s, você bate e se cura 50% mais, e asas de folhas de caderno ferem quem chega perto e às vezes te curam.
 
 ### Gamer
-- Descrição: Rápido e frágil. Vive rolando e trava o jogo dos inimigos.
+- Descrição: Rápido e frágil. Metralha botões e sobe de nível com estilo.
 - Vida: 55 | Velocidade: 235
 - Arma inicial (exclusiva): Controle
-- Habilidade: Reflexo — O rolamento recarrega 15% mais rápido. | 30% mais rápido. | 45% mais rápido.
-- Habilidade: Frame Perfect — Rolar no último instante antes de um golpe: câmera lenta por 1 s e +30% de dano por 8 s. | +45% de dano. | +60% de dano.
-- Habilidade: Combo — 50 acertos sem levar dano: +20% de velocidade e 20% de chance de golpe duplo por 10 s. | +30% de velocidade e de golpe duplo. | +40% de velocidade e de golpe duplo.
-- Especial: Tela Azul — O jogo dos inimigos trava: os da tela levam um erro fatal, ficam parados por 6 s e os projéteis somem.
+- Habilidade: Pilha Nova — Cada inimigo eliminado tem 10% de chance de deixar uma pilha: ela dá +50% da experiência dele e dá um choque nos inimigos em volta. | 15% de chance; +75% de experiência. | 20% de chance; +100% de experiência.
+- Habilidade: Nível do Jogador — +1% de dano por nível do aluno e +3% de chance de crítico a cada 10 níveis. | +1,1% de dano por nível; +4% de crítico a cada 10. | +1,2% de dano por nível; +5% de crítico a cada 10.
+- Habilidade: LEVEL UP! — A cada nível ganho, um anel elétrico te envolve por 5 s e fere quem encosta, mais forte quanto maior o seu nível. | Anel 25% maior e mais forte. | Anel 80% maior e ainda mais forte.
+- Especial: Modo Turbo — Uma descarga fere em volta e, por 8 s, você fica com o dobro de dano, velocidade e alcance de coleta, +50% de crítico e armas 50% mais rápidas.
 
 ### Calouro
 - Descrição: Começa fraco, mas aprende rápido.
@@ -94,10 +94,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: CORREÇÃO EM MASSA: três vistos, mais dano, e cada um estoura no fim.
 
 ### Controle
-- Nível 1: Arremessa o controle, que ricocheteia de um inimigo para outro.
-- Nível 2: Mais 1 ricochete, mais dano e recarga menor.
-- Nível 3: Mais 1 controle (modo cooperativo), mais 1 ricochete e mais dano.
-- Nível 4: COMBO INFINITO: cada ricochete aumenta o dano em 20% (são 9) e o último acerto explode.
+- Nível 1: Dispara uma rajada de 4 botões no inimigo mais perto; cada botão atravessa até 3 inimigos.
+- Nível 2: 5 botões por rajada, que atravessam até 4 inimigos.
+- Nível 3: Mais dano e a rajada volta mais cedo.
+- Nível 4: HI-SPEC: um disparo só, grande, que atravessa tudo e fere várias vezes quem está no caminho.
 
 ### Mapa do Campus
 - Nível 1: "Você está aqui!": alfinetes caem do céu sobre inimigos perto de você, com aviso no chão.

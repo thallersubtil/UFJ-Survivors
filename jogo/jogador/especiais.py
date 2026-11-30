@@ -3,7 +3,8 @@ import math
 import pygame
 
 from jogo.config import Cor
-from jogo.efeitos import AuraDaRodadaExtra, ClaraoDoCodigo, Efeito, FaiscaDeImpacto, TextoFlutuante
+from jogo.efeitos import (AuraDaRodadaExtra, AuraQueFere, ClaraoDoCodigo, DescargaTurbo, Efeito, FaiscaDeImpacto,
+                          TextoFlutuante)
 from jogo.armas.arma import ArmaDeDisparo
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.especial import Especial
@@ -125,76 +126,81 @@ class Stand(Especial):
         Recursos.tocar("especial", 0.6)
 
 
-class TelaAzul(Especial):
-    NOME = "Tela Azul"
-    DESCRICAO = "O jogo dos inimigos trava: os da tela levam um erro fatal, ficam parados por 6 s e os projéteis somem."
+class ModoTurbo(Especial):
+    """Kit da Roboco (Hi-Spec Mode): uma descarga fere em volta e, por 8 s, o Gamer fica com o dobro de dano,
+    velocidade e alcance de coleta, +50% de crítico e armas 50% mais rápidas."""
+    NOME = "Modo Turbo"
+    DESCRICAO = "Uma descarga fere em volta e, por 8 s, você fica com o dobro de dano, velocidade e alcance de " \
+                "coleta, +50% de crítico e armas 50% mais rápidas."
     ICONE = "icones/tela_azul.png"
-    RECARGA = 40.0
-    DURACAO = 6.0
-    DANO = 40                      # o erro fatal, em cada inimigo da tela
-    RAIO = 800                     # cobre a tela inteira em volta do aluno
+    RECARGA = 60.0
+    DURACAO = 8.0
+    DANO_DA_DESCARGA = 30         # 300% (1% = 0,1, como o Controle)
+    TURBO = 2.0
+    CRITICO = 0.50
+    PRESSA = 1 / 1.5              # +50% de pressa
 
     def ativar(self, dono, jogo):
-        dano = self.DANO * dono.multiplicador_dano * self.reforco
-        for inimigo in jogo.inimigos_proximos(dono.posicao, self.RAIO):
-            jogo.causar_dano(inimigo, dano)
-            inimigo.travar(self.DURACAO)
-        for projetil in jogo.grupos["projetil_inimigo"]:
-            projetil.remover()
-        gritar(jogo, dono, "TELA AZUL!", (90, 170, 255))
+        jogo.adicionar(DescargaTurbo(dono, self.DANO_DA_DESCARGA * dono.multiplicador_dano * self.reforco))
+        for atributo in ("dano", "velocidade", "coleta"):
+            dono.adicionar_bonus(BonusTemporario(f"turbo_{atributo}", atributo, self.TURBO, self.DURACAO))
+        dono.adicionar_bonus(BonusTemporario("turbo_critico", "critico", 1 + self.CRITICO, self.DURACAO))
+        dono.adicionar_bonus(BonusTemporario("turbo_recarga", "recarga", self.PRESSA, self.DURACAO))
+        jogo.adicionar(AuraTurbo(dono, self.DURACAO))
+        gritar(jogo, dono, "MODO TURBO!", (90, 170, 255))
         Recursos.tocar("especial", 0.6)
 
 
-class AsasDaRevisao(Efeito):
-    """As asas de folhas de caderno da Revisão para Prova: ferem quem está em volta do Monitor, cada inimigo uma vez
-    por segundo, e cada golpe tem 50% de chance de curar 10% do dano."""
+class AuraTurbo(Efeito):
+    """O brilho RGB em volta do Gamer enquanto o Modo Turbo dura."""
 
-    PASTA_SPRITE = "asas_da_revisao"
     camada = 1
-    RAIO = 120                    # área 3
-    INTERVALO_POR_INIMIGO = 1.0   # 60 quadros
-    CHANCE_DE_CURA = 0.50
-    CURA = 0.10                   # do dano do golpe
 
-    def __init__(self, dono, dano, duracao):
-        super().__init__(pygame.Vector2(dono.posicao), duracao, self.RAIO)
+    def __init__(self, dono, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao, 50)
         self.dono = dono
-        self.dano = dano
-        self._feridos = {}
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
 
     def esta_visivel(self, camera):
         return True
 
-    def ao_atualizar(self, dt, jogo):
-        self.posicao = pygame.Vector2(self.dono.posicao)
-        for inimigo in list(self._feridos):
-            self._feridos[inimigo] -= dt
-            if self._feridos[inimigo] <= 0:
-                del self._feridos[inimigo]
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.RAIO):
-            if inimigo in self._feridos:
-                continue
-            self._feridos[inimigo] = self.INTERVALO_POR_INIMIGO
-            jogo.causar_dano(inimigo, self.dano, inimigo.posicao - self.posicao)
-            if jogo.rng.random() < self.CHANCE_DE_CURA:
-                self.dono.curar(self.dano * self.CURA)
-
     def desenhar(self, tela, camera):
-        alfa = round(230 * min(1.0, self.tempo / 0.25, (self.duracao - self.tempo) / 0.4))
-        animacao = Recursos.animacoes(self.PASTA_SPRITE).get("bater")
-        c = camera.para_tela(self.posicao + (0, -20))
+        alfa = round(200 * max(0.0, min(1.0, self.tempo / 0.2, (self.duracao - self.tempo) / 0.3)))
+        animacao = Recursos.animacoes("aura_turbo").get("girar")
+        c = camera.para_tela(self.posicao + (0, 10))
         if animacao is not None:
             quadros = animacao.quadros
-            imagem = quadros[int(self.tempo * 8) % len(quadros)]
-            largura = self.RAIO * 2                       # as asas cobrem a área que ferem
-            imagem = pygame.transform.smoothscale(imagem, (largura, round(largura * imagem.get_height() / imagem.get_width())))
-            imagem.set_alpha(max(0, alfa))
+            imagem = quadros[int(self.tempo * 12) % len(quadros)].copy()
+            imagem.set_alpha(alfa)
             tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
             return
-        sup = pygame.Surface((self.RAIO * 2, self.RAIO * 2), pygame.SRCALPHA)
-        pygame.draw.circle(sup, (255, 240, 240, max(0, alfa) // 5), (self.RAIO, self.RAIO), self.RAIO)
-        pygame.draw.circle(sup, (225, 50, 60, max(0, alfa)), (self.RAIO, self.RAIO), self.RAIO, 3)
-        tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
+        cor = pygame.Color(0)
+        cor.hsva = ((self.tempo * 360) % 360, 80, 100, 100)
+        pygame.draw.circle(tela, cor, (round(c.x), round(c.y)), self.raio, 3)
+
+
+class AsasDaRevisao(AuraQueFere):
+    """As asas de folhas de caderno da Revisão para Prova: ferem quem está em volta do Monitor, cada inimigo uma vez
+    por segundo, e cada golpe tem 50% de chance de curar 10% do dano."""
+
+    RAIO = 120                    # área 3
+    INTERVALO_POR_INIMIGO = 1.0   # 60 quadros
+    CHANCE_DE_CURA = 0.50
+    CURA = 0.10                   # do dano do golpe
+    COR = (225, 50, 60)
+
+    def __init__(self, dono, dano, duracao):
+        super().__init__(dono, self.RAIO, dano, duracao)
+
+    def ao_ferir(self, inimigo, jogo):
+        if jogo.rng.random() < self.CHANCE_DE_CURA:
+            self.dono.curar(self.dano * self.CURA)
+
+    def desenhar(self, tela, camera):
+        if not self.desenhar_quadro(tela, camera, "asas_da_revisao", "bater", 8, self.RAIO * 2, (0, -20)):
+            self.desenhar_circulo(tela, camera, self.COR)
 
 
 class RevisaoParaProva(Especial):

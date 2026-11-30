@@ -69,7 +69,6 @@ class Jogo:
         self._prova_de = {}              # chefe -> ProvaMarcada que ele encerra (a nota vai para ela)
         self.chefe_a_apresentar = None   # chefe que acabou de chegar e ainda não foi apresentado (a cena consome)
         self.perigo = 0.0                # segundos de aviso de PERIGO antes do chefe (o HUD desenha)
-        self.lentidao = 0.0              # segundos de câmera lenta (Frame Perfect)
         self.terminou = False
         self.venceu = False           # derrotou os três chefes ("Fim do semestre!")
         self._honras = False          # e ainda chegou vivo aos 20:00 ("Fim do semestre com honras!")
@@ -176,23 +175,13 @@ class Jogo:
         for nome in list(self.grupos):
             self.grupos[nome] = [e for e in self.grupos[nome] if e.ativo]
 
-    FATOR_DA_CAMERA_LENTA = 0.35
-
-    def camera_lenta(self, duracao):
-        """Tudo anda mais devagar por `duracao` segundos de relógio (Frame Perfect)."""
-        self.lentidao = max(self.lentidao, duracao)
-
     def atualizar(self, dt):
-        """Avança a partida `dt` segundos. O relógio do semestre (placar, fase, aviso de perigo) anda sempre no
-        tempo real; a câmera lenta só desacelera quem está na arena."""
+        """Avança a partida `dt` segundos."""
         if self.terminou:
             return
         self.placar.tempo += dt
         self.perigo = max(0.0, self.perigo - dt)
         self.fase.atualizar(dt, self)
-        if self.lentidao > 0:
-            self.lentidao = max(0.0, self.lentidao - dt)
-            dt *= self.FATOR_DA_CAMERA_LENTA
         self._incorporar_novas()
         self.grade.reconstruir(self.inimigos + self.grupos["quebravel"])    # tudo o que as armas podem acertar
         for e in self.entidades:          # polimorfismo: um único laço, sem if por tipo
@@ -265,12 +254,9 @@ class Jogo:
             return False
         critico = self._rolar_critico()
         if critico:
-            sobra = self.jogador.chance(self.jogador.chance_critico) - 1
+            sobra = self.jogador.chance(self.jogador.chance_de_critico) - 1
             multiplicador = self.jogador.MULT_CRITICO + max(0.0, sobra)   # passou de 100%: crítico mais forte
             dano *= self.jogador.multiplicador_do_critico(multiplicador, inimigo, self)   # Crítico Natural
-        duplo = self.jogador.multiplicador("golpe_duplo") - 1     # Combo do Gamer: chance de golpe duplo
-        if duplo > 0 and self.rng.random() < duplo:
-            dano *= 2
         dano *= inimigo.fator_de_dano_recebido                     # marcado com o X (Gabarito) ou exposto (Lightstick) leva mais
         dano = self.jogador.dano_contra(dano, inimigo)             # habilidades que mudam o dano (Primeira Fila)
         dano = max(1, round(dano * self.rng.uniform(1 - self.VARIACAO_DANO, 1 + self.VARIACAO_DANO)))
@@ -296,7 +282,7 @@ class Jogo:
 
     def _rolar_critico(self):
         """Sorteia um acerto crítico com a chance do herói, já com a sorte (só sorteia se a chance existir)."""
-        chance = self.jogador.chance(self.jogador.chance_critico)
+        chance = self.jogador.chance(self.jogador.chance_de_critico)
         return chance > 0 and self.rng.random() < chance
 
     def _registrar_morte(self, inimigo):

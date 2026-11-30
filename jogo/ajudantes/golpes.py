@@ -4,7 +4,7 @@ arte própria ser aprovada."""
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
+from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoControle, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
 from jogo.projeteis.projeteis import ProjetilDoHeroi, ProjetilQueAtravessa
@@ -265,6 +265,55 @@ class EstouroDoVisto(Efeito):
             return
         raio = max(4, round(self.raio * (0.4 + 0.6 * self.fracao)))
         pygame.draw.circle(tela, (225, 50, 60), (round(c.x), round(c.y)), raio, 4)
+
+
+# ------------------------------------------------------------------ Controle
+
+class BotaoDaRajada(ProjetilDoHeroi):
+    """Um botão (triângulo, círculo, xis ou quadrado) da rajada do Controle do Gamer, atravessando alguns inimigos."""
+
+    DURACAO = 2.0                         # 120 quadros
+    SIMBOLOS = ("triangulo", "circulo", "xis", "quadrado")
+    CORES = {"triangulo": (60, 220, 170), "circulo": (255, 80, 90), "xis": (90, 150, 255), "quadrado": (240, 110, 220)}
+
+    def __init__(self, posicao, velocidade, dano, simbolo, perfuracao):
+        super().__init__(posicao, velocidade, dano, perfuracao=perfuracao, raio=10)
+        self.simbolo = simbolo
+
+    def ao_acertar(self, inimigo, jogo):
+        jogo.adicionar(FaiscaDoControle(inimigo.posicao))
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("botoes_gamer").get(self.simbolo)
+        if animacao is not None:
+            desenhar_sprite(tela, camera, animacao.quadros[0], self.posicao, espelhar=self.velocidade.x < 0,
+                            sombra=False, aura=self.aura)          # o rastro fica sempre atrás do botão
+            return
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (20, 30, 60), (round(c.x), round(c.y)), 11)
+        pygame.draw.circle(tela, self.CORES[self.simbolo], (round(c.x), round(c.y)), 8, 3)
+
+
+class DisparoHiSpec(ProjetilQueAtravessa):
+    """A forma suprema do Controle: um disparo grande e lento que atravessa tudo e fere de novo a cada 6 quadros."""
+
+    DURACAO = 2.0
+    INTERVALO_POR_INIMIGO = 6 / 60
+
+    def ao_ferir(self, inimigo, jogo):
+        self.ferir(inimigo, jogo, empurrar=False)
+        jogo.adicionar(FaiscaDoControle(inimigo.posicao))
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("disparo_hi_spec").get("voar")
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 12) % len(quadros)]
+            desenhar_sprite(tela, camera, imagem, self.posicao, angulo=self.angulo_desenho(), sombra=False)
+            return
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (90, 150, 255), (round(c.x), round(c.y)), self.raio)
+        pygame.draw.circle(tela, (230, 240, 255), (round(c.x), round(c.y)), self.raio // 2)
 
 
 # ------------------------------------------------------------------ Lightstick

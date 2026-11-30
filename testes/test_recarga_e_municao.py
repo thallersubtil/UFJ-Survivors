@@ -12,7 +12,7 @@ from jogo.armas.colabs import AulaExpositiva, Caramelo5G, Colab, MetralhadoraDeP
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.itens.itens import ITENS, GarrafaTermica
 from jogo.jogador.classes import Gamer, MestreDeRPG, Programador
-from jogo.jogador.especiais import TelaAzul, ViradaDeNoite
+from jogo.jogador.especiais import ViradaDeNoite
 from jogo.jogador.habilidades import CodigoOtimizado, Deadline, PatoDeBorracha
 from jogo.progressao import Progressao
 from jogo.projeteis.projeteis import ProjetilDaMateria
@@ -138,30 +138,6 @@ def test_programador_tem_habilidades_e_especial_novos():
     heroi = Programador((0, 0))
     assert [type(h) for h in heroi.habilidades_da_classe] == [PatoDeBorracha, CodigoOtimizado, Deadline]
     assert isinstance(heroi.especial, ViradaDeNoite) and type(heroi.armas[0]).__name__ == "TecladoMecanico"
-
-
-def test_tela_azul_trava_os_inimigos_e_apaga_os_projeteis_deles(jogo_limpo):
-    jogo = jogo_limpo(Gamer)
-    heroi = jogo.jogador
-    heroi.imortal = True
-    heroi.armas = []
-    perto = FabricaDeInimigos.criar("bug", heroi.posicao + (200, 0), 50)     # forte: o erro fatal não derruba
-    chefe = FabricaDeInimigos.criar("chefe_calculo", heroi.posicao + (0, 300))
-    tiro = ProjetilDaMateria(heroi.posicao + (150, 150), (0, 0), 5, "dx", (255, 255, 255))
-    for entidade in (perto, chefe, tiro):
-        jogo.adicionar(entidade)
-    jogo._incorporar_novas()
-    jogo.grade.reconstruir(jogo.inimigos)
-    assert heroi.usar_especial(jogo)
-    assert not tiro.ativo and perto.vida < perto.vida_maxima      # o erro fatal acertou
-    assert perto.travado == pytest.approx(TelaAzul.DURACAO) and chefe.travado == 0     # chefe tem tenacidade total
-    parado = pygame.Vector2(perto.posicao)
-    for _ in range(30):
-        jogo.atualizar(1 / 60)
-    assert perto.posicao == parado
-    for _ in range(round(60 * TelaAzul.DURACAO)):
-        jogo.atualizar(1 / 60)
-    assert perto.travado == 0 and perto.posicao != parado
 
 
 # ---------------------------------------------------------------- cartas no nível máximo

@@ -1,5 +1,6 @@
 """Classes Monitor, Gamer, Calouro e Cara da Carona, com armas, habilidades e especiais."""
 import pygame
+import pytest
 
 from jogo.ajudantes.ajudantes import FuscaVeiculo, QuadroBrancoNoChao
 from jogo.armas.apostila import Apostila
@@ -9,7 +10,6 @@ from jogo.armas.quadro_branco import QuadroBranco
 from jogo.coletaveis.coletaveis import Moeda
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, CaraDaCarona, Calouro, Gamer, Monitor, Programador
-from jogo.projeteis.projeteis import ControleRicochete
 
 
 def inimigo(jogo, deslocamento, nome="pente_ram"):
@@ -37,18 +37,32 @@ def test_habilidades_de_atributo_melhoram_com_a_carta():
         heroi.adicionar_habilidade(heroi.habilidades_da_classe[0])
         assert getattr(heroi, atributo) > antes
     gamer = Gamer((0, 0))
-    gamer.adicionar_habilidade(gamer.habilidades_da_classe[0])
-    assert gamer.mult_rolamento < 1
+    antes = gamer.mult_dano
+    gamer.adicionar_habilidade(gamer.habilidades_da_classe[1])      # Nível do Jogador
+    assert gamer.mult_dano > antes
     assert Calouro.VIDA <= Programador.VIDA + 10  # começa entre os frágeis (o Programador é o mais frágil)
 
 
-def test_tela_azul_e_o_especial_do_gamer(jogo_limpo):
-    from jogo.jogador.especiais import TelaAzul
+def test_modo_turbo_descarrega_e_turbina_o_gamer(jogo_limpo):
+    from jogo.efeitos import DescargaTurbo
+    from jogo.jogador.especiais import ModoTurbo
     jogo = jogo_limpo(Gamer)
-    assert isinstance(jogo.jogador.especial, TelaAzul)
-    alvo = inimigo(jogo, (200, 0), "calculadora")
-    jogo.jogador.usar_especial(jogo)
-    assert alvo.travado > 0
+    heroi = jogo.jogador
+    heroi.armas = []
+    assert isinstance(heroi.especial, ModoTurbo)
+    alvo = inimigo(jogo, (100, 0), "calculadora")
+    vida = alvo.vida
+    critico = heroi.chance_de_critico
+    assert heroi.usar_especial(jogo)
+    jogo._incorporar_novas()
+    assert any(isinstance(e, DescargaTurbo) for e in jogo.entidades)
+    for atributo in ("dano", "velocidade", "coleta"):
+        assert heroi.multiplicador(atributo) == pytest.approx(ModoTurbo.TURBO)
+    assert heroi.chance_de_critico == pytest.approx(critico + ModoTurbo.CRITICO)
+    assert heroi.multiplicador("recarga") == pytest.approx(ModoTurbo.PRESSA)
+    for _ in range(3):
+        jogo.atualizar(1 / 30)
+    assert alvo.vida < vida
 
 
 def test_calourada_vira_parte_dos_inimigos_e_enfraquece_os_outros(jogo_limpo):
