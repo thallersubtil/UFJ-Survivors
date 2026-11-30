@@ -9,7 +9,7 @@ import math
 
 import pygame
 
-from jogo.ajudantes.ajudantes import Ajudante, CachorroCaramelo, FuscaVeiculo, QuadroBrancoNoChao
+from jogo.ajudantes.ajudantes import Ajudante, CachorroCaramelo, QuadroBrancoNoChao
 from jogo.efeitos import Efeito, GolpeClaude
 from jogo.nucleo.colisao import Colisao
 from jogo.nucleo.desenho import desenhar_sprite
@@ -151,39 +151,6 @@ class EstrelaSupernova(EstrelaGemini):
         super().ao_acertar(inimigo, jogo)
         if self.geracoes <= 0:
             jogo.adicionar(Estouro(self.posicao, self.RAIO_DA_EXPLOSAO, self.dano, excluir=inimigo))
-
-
-class FuscaMonstro(FuscaVeiculo):
-    """Fusca Azul no máximo: um fusca de rodas gigantes que esmaga, possui e passa de novo por cima."""
-
-    ALTURA = 110
-    VELOCIDADE = 520
-    ESPERA = 0.45              # o mesmo inimigo é esmagado de novo enquanto estiver embaixo
-
-    def __init__(self, posicao, sentido, possessao, dano):
-        super().__init__(posicao, sentido, possessao, dano)
-        self.raio = 78
-        self._esmagados = {}
-
-    def atualizar(self, dt, jogo):
-        self.tempo += dt
-        self.posicao.x += self.sentido * self.VELOCIDADE * dt
-        for inimigo in list(self._esmagados):
-            self._esmagados[inimigo] -= dt
-            if self._esmagados[inimigo] <= 0:
-                del self._esmagados[inimigo]
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            if inimigo not in self._esmagados:
-                self._esmagados[inimigo] = self.ESPERA
-                inimigo.possuir(self.possessao)
-                jogo.causar_dano(inimigo, self.dano, pygame.Vector2(self.sentido, -0.3), forte=True)
-        if self.tempo > 0.5 and not jogo.camera.visivel(self.posicao, 320):
-            self.remover()
-
-    def desenhar(self, tela, camera):
-        imagem = Recursos.na_altura(Recursos.imagem(PASTA + "fusca_monstro.png"), self.ALTURA)
-        desenhar_sprite(tela, camera, imagem, self.posicao, espelhar=self.sentido < 0,
-                        deslocamento_y=abs(math.sin(self.tempo * 22)) * 6)
 
 
 class CampoDeEspinhos(AreaQueFere):

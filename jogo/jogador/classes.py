@@ -12,11 +12,11 @@ from jogo.armas.fusca import FuscaAzul
 from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
-from jogo.jogador.especiais import Calourada, Lotacao, ModoTurbo, RevisaoParaProva, RodadaExtra, Stand, ViradaDeNoite
-from jogo.jogador.habilidades import (AlunoOuvinte, AprendendoRapido, Buzina, CaronaSolidaria, CarroLotado,
-                                      CodigoOtimizado, CriticoNatural, Deadline, Gabarito, ImobilizarPessoa, LevelUp,
-                                      NivelDoJogador, OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PegandoOJeito,
-                                      PilhaNova, PlantaoDeDuvidas, PrimeiraFila, Spoiler, VeteranoCamarada)
+from jogo.jogador.especiais import Buzinaco, Calourada, ModoTurbo, RevisaoParaProva, RodadaExtra, Stand, ViradaDeNoite
+from jogo.jogador.habilidades import (AlunoOuvinte, AprendendoRapido, Buzina, CodigoOtimizado, CriticoNatural,
+                                      Deadline, FeNoFusca, Gabarito, ImobilizarPessoa, LevelUp, Lotacao, NivelDoJogador,
+                                      OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PegandoOJeito, PilhaNova,
+                                      PlantaoDeDuvidas, PrimeiraFila, Spoiler, VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
 
@@ -174,22 +174,23 @@ class Calouro(Jogador):
 class CaraDaCarona(Jogador):
     NOME = "Cara da Carona"
     COR = (40, 110, 220)
-    DESCRICAO = "Todo mundo quer carona. O Fusca vem junto."
+    DESCRICAO = "Todo mundo quer carona. Arranca o fusquinha azul e buzina até abrir caminho."
     VIDA = 65
     VELOCIDADE = 195
     IMAGEM = "sprites/cara_da_carona.png"
     PASTA_SPRITE = "cara_da_carona"
     RETRATO = "retratos/cara_da_carona.png"
     ROSTO = "rostos/cara_da_carona.png"
+    ARTE_DO_ESPECIAL = "especiais/cara_da_carona.png"
 
     def criar_arma_inicial(self):
         return FuscaAzul()
 
     def criar_habilidades(self):
-        return [CaronaSolidaria(), Buzina(), CarroLotado()]
+        return [Buzina(), Lotacao(), FeNoFusca()]
 
     def criar_especial(self):
-        return Lotacao()
+        return Buzinaco()
 
 
 CLASSES = (Otaku, Programador, MestreDeRPG, Monitor, Gamer, Calouro, CaraDaCarona)

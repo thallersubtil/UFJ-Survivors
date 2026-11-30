@@ -11,7 +11,7 @@ from jogo.jogador.especial import Especial
 from jogo.jogador.garrafa_de_cafe import GarrafaDeCafe
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
-from jogo.projeteis.projeteis import ProjetilDoHeroi
+from jogo.projeteis.projeteis import ProjetilDoHeroi, ProjetilQueAtravessa
 
 
 def gritar(jogo, dono, texto, cor=Cor.DESTAQUE):
@@ -278,26 +278,124 @@ class FestaDaCalourada(Efeito):
         tela.blit(sup, (0, 0))
 
 
-class Lotacao(Especial):
-    NOME = "Lotação"
-    DESCRICAO = "Seis fuscas lotados cruzam a tela atropelando e possuindo inimigos."
-    ICONE = "sprites/fusca.png"
-    RECARGA = 35.0
-    DANO = 45
-    POSSESSAO = 6.0
-    FAIXAS = (0.12, 0.27, 0.42, 0.58, 0.73, 0.88)   # altura de cada fusca na tela
+class Buzinaco(Especial):
+    """Kit da Subaru (Duck Shout): por 4 s, o Cara da Carona buzina sem parar na direção da mira; a cada 10 quadros
+    sai uma onda sonora que cresce enquanto avança, atravessa todo mundo e empurra."""
+    NOME = "Buzinaço"
+    DESCRICAO = "Por 4 s, você buzina sem parar na direção da mira: ondas sonoras que crescem, atravessam todo " \
+                "mundo e empurram."
+    ICONE = "icones/buzina.png"
+    RECARGA = 70.0
+    DURACAO = 4.0
+    DANO = 15                     # por onda (120%; 1% = 0,125, como o Fusca)
 
     def ativar(self, dono, jogo):
-        from jogo.ajudantes.ajudantes import FuscaVeiculo
-        tela = jogo.camera.retangulo
-        for i, fracao in enumerate(self.FAIXAS):
-            da_esquerda = i % 2 == 0
-            y = tela.top + tela.height * fracao
-            x = tela.left - 120 if da_esquerda else tela.right + 120
-            jogo.adicionar(FuscaVeiculo(pygame.Vector2(x, y), 1 if da_esquerda else -1, self.POSSESSAO,
-                                        self.DANO * dono.multiplicador_dano * self.reforco))
-        gritar(jogo, dono, "LOTAÇÃO!")
-        Recursos.tocar("buzina", 0.6)
+        jogo.adicionar(BuzinacoEmCurso(dono, self.DANO * dono.multiplicador_dano * self.reforco, self.DURACAO))
+        gritar(jogo, dono, "BUZINAÇO!", (90, 170, 255))
+        Recursos.tocar("buzina", 0.7)
+
+
+class BuzinacoEmCurso(Efeito):
+    """O Buzinaço acontecendo: segue o aluno e solta uma onda na direção da mira a cada 10 quadros (24 ondas)."""
+
+    INTERVALO = 10 / 60
+    SAIDA = 30                    # a onda nasce à frente do aluno
+
+    def __init__(self, dono, dano, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao)
+        self.dono = dono
+        self.dano = dano
+        self._espera = 0.0
+        self.ondas = 0
+
+    def esta_visivel(self, camera):
+        return False
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+        self._espera -= dt
+        while self._espera <= 0 and self.ondas < round(self.duracao / self.INTERVALO):
+            self._espera += self.INTERVALO
+            self.ondas += 1
+            rumo = pygame.Vector2(self.dono.direcao_mira)
+            if rumo.length_squared() == 0:
+                rumo = pygame.Vector2(1, 0)
+            rumo = rumo.normalize()
+            jogo.adicionar(OndaDoBuzinaco(self.dono.posicao + rumo * self.SAIDA, rumo, self.dano))
+            if self.ondas % 3 == 1:
+                Recursos.tocar("buzina", 0.25)
+
+    def desenhar(self, tela, camera):
+        """Nada próprio: quem aparece são as ondas."""
+
+
+class OndaDoBuzinaco(ProjetilQueAtravessa):
+    """Uma onda sonora do Buzinaço: um arco que avança a 360 px/s por 1 s e cresce de 10 x 40 px até 70 x 280 px
+    (fina na direção em que corre, larga para os lados). Fere todo mundo que toca, o mesmo inimigo a cada 10
+    quadros, e empurra até quem resiste a empurrão."""
+
+    DURACAO = 1.0                 # 60 quadros
+    VELOCIDADE = 360              # 6 px por quadro
+    INTERVALO_POR_INIMIGO = 10 / 60
+    BASE = 100                    # px: a onda vai de 0,1 a 0,7 disto na espessura e de 0,4 a 2,8 na largura
+    ESPESSURA = (0.1, 0.7)
+    LARGURA = (0.4, 2.8)
+    EMPURRAO = 240
+    COR = (120, 190, 255)
+
+    def __init__(self, posicao, rumo, dano):
+        super().__init__(posicao, pygame.Vector2(rumo) * self.VELOCIDADE, dano, raio=self.BASE * self.LARGURA[0] / 2)
+        self.rumo = pygame.Vector2(rumo)
+
+    def _medida(self, faixa):
+        fracao = min(1.0, self.tempo / self.DURACAO)
+        return self.BASE * (faixa[0] + (faixa[1] - faixa[0]) * fracao)
+
+    @property
+    def espessura(self):
+        return self._medida(self.ESPESSURA)
+
+    @property
+    def largura(self):
+        return self._medida(self.LARGURA)
+
+    def toca(self, inimigo):
+        """Se o inimigo encosta na onda (um retângulo girado na direção em que ela corre)."""
+        distancia = inimigo.posicao - self.posicao
+        ao_longo = abs(distancia.dot(self.rumo))
+        de_lado = abs(distancia.x * -self.rumo.y + distancia.y * self.rumo.x)
+        return ao_longo <= self.espessura / 2 + inimigo.raio and de_lado <= self.largura / 2 + inimigo.raio
+
+    def verificar_colisao(self, jogo):
+        self.raio = self.largura / 2
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio + 40):
+            if not self.toca(inimigo):
+                continue
+            quando = self._ultimo_golpe.get(inimigo)
+            if quando is not None and self.tempo - quando < self.INTERVALO_POR_INIMIGO:
+                continue
+            self._ultimo_golpe[inimigo] = self.tempo
+            self.ao_ferir(inimigo, jogo)
+
+    def ao_ferir(self, inimigo, jogo):
+        self.ferir(inimigo, jogo, empurrar=False)
+        inimigo.empurrar(self.rumo, self.EMPURRAO / (0.25 if inimigo.gigante else 1))   # ignora a resistência
+
+    def desenhar(self, tela, camera):
+        alfa = round(230 * max(0.0, min(1.0, (self.DURACAO - self.tempo) / 0.25)))
+        animacao = Recursos.animacoes("onda_buzinaco").get("voar")
+        largura, espessura = max(2, round(self.largura)), max(2, round(self.espessura))
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[min(len(quadros) - 1, int(self.tempo / self.DURACAO * len(quadros)))]
+            imagem = pygame.transform.smoothscale(imagem, (espessura * 2, largura))
+        else:
+            imagem = pygame.Surface((espessura * 2, largura), pygame.SRCALPHA)
+            pygame.draw.arc(imagem, self.COR, imagem.get_rect(), -math.pi / 2, math.pi / 2, max(2, espessura // 3))
+        imagem = pygame.transform.rotate(imagem, -math.degrees(math.atan2(self.rumo.y, self.rumo.x)))
+        imagem.set_alpha(alfa)
+        c = camera.para_tela(self.posicao)
+        tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
 
 
 class CodigoDisparado(ProjetilDoHeroi):

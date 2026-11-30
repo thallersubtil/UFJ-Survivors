@@ -14,6 +14,7 @@ class Arma(ABC):
     MELHORIAS = ()
     PRECO_DESBLOQUEIO = 0      # > 0: só aparece nas cartas depois de comprado no Centro Acadêmico
     EXCLUSIVA = False          # arma inicial de uma classe: só ela tem; não aparece nas cartas nem entra em colab
+    EMPRESTAVEL = True         # o Veterano Camarada pode usar uma cópia (as colabs não)
 
     PESO = 1.0                 # chance relativa de aparecer nas cartas
     MAX_CARIMBOS = 3           # vezes que a Bigorna pode afiar esta arma
@@ -45,6 +46,11 @@ class Arma(ABC):
     @property
     def no_maximo(self):
         return self._nivel >= self.NIVEL_MAXIMO
+
+    @property
+    def emprestavel(self):
+        """Se o Veterano Camarada pode copiar esta arma do aluno: nem colab nem arma exclusiva de classe."""
+        return self.EMPRESTAVEL and not self.EXCLUSIVA
 
     @property
     def aura(self):

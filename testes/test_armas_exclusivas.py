@@ -4,7 +4,8 @@ import pygame
 import pytest
 
 from jogo.ajudantes.colabs_novas import FolhaEmEspiral, Latido, PequiEmArco, QuadroGigante, RastroDeSinal
-from jogo.ajudantes.golpes import AlfineteVoando, EstouroDoVisto, LightstickGirando, TeclaDaRajada, VistoGirando
+from jogo.ajudantes.golpes import (AlfineteVoando, EstouroDoVisto, FuscaArrancando, LightstickGirando, TeclaDaRajada,
+                                  VistoGirando)
 from jogo.armas.apostila import Apostila
 from jogo.armas.arma import Arma
 from jogo.armas.caneta_correcao import CanetaDeCorrecao
@@ -27,7 +28,7 @@ from jogo.progressao import Progressao
 
 EXCLUSIVAS = {Otaku: Lightstick, Programador: TecladoMecanico, MestreDeRPG: DadoDeVinteLados,
               Monitor: CanetaDeCorrecao, Gamer: Controle, Calouro: MapaDoCampus, CaraDaCarona: FuscaAzul}
-NOVAS = [Lightstick, TecladoMecanico, CanetaDeCorrecao, MapaDoCampus]
+NOVAS = [Lightstick, TecladoMecanico, CanetaDeCorrecao, MapaDoCampus, FuscaAzul]
 COLABS_NOVAS = [AulaExpositiva, Caramelo5G, CatapultaDoCerrado]
 
 
@@ -262,6 +263,45 @@ def test_gps_os_alfinetes_perseguem_outros_inimigos(jogo_limpo):
     assert sum(a.perseguicoes == MapaDoCampus.PERSEGUICOES for a in novas(jogo, AlfineteVoando)) == 4
 
 
+# ------------------------------------------------------------------ Fusca Azul
+
+def test_fusca_arranca_em_linha_reta_no_mais_perto_e_atropela_ate_3(jogo_limpo):
+    jogo, bugs = jogo_com_bugs(jogo_limpo, (150, 0), (200, 0), (250, 0), (300, 0))
+    fusca = FuscaAzul()
+    fusca.disparar(jogo, jogo.jogador)
+    [carro] = novas(jogo, FuscaArrancando)
+    assert carro.velocidade.x == pytest.approx(480) and carro.velocidade.y == pytest.approx(0)
+    rodar(jogo, [carro], 1.0, dt=1 / 60)
+    assert [b.vida < 10_000 for b in bugs] == [True, True, True, False]
+    assert all(b.empurrao.length() == 0 for b in bugs)            # no nível 1 ainda não empurra
+    assert fusca.ALCANCE == pytest.approx(960)
+
+
+def test_fusca_do_nivel_3_corre_o_dobro_e_empurra(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (150, 0))
+    fusca = FuscaAzul()
+    fusca.nivel = 3
+    fusca.disparar(jogo, jogo.jogador)
+    [carro] = novas(jogo, FuscaArrancando)
+    assert carro.velocidade.length() == pytest.approx(960) and carro.empurra
+    rodar(jogo, [carro], 0.3, dt=1 / 60)
+    assert bug.vida < 10_000 and bug.empurrao.x > 0
+
+
+def test_fusca_turbo_dobra_o_dano_na_arrancada_e_atropela_8(jogo_limpo):
+    jogo, _ = jogo_com_bugs(jogo_limpo)
+    no_maximo(FuscaAzul()).disparar(jogo, jogo.jogador)
+    [carro] = novas(jogo, FuscaArrancando)
+    assert carro.turbo and carro.perfuracao == 8 and carro.raio == 16
+    assert carro.fator_da_arrancada == pytest.approx(2.0)
+    carro.tempo = FuscaArrancando.ARRANCADA / 2
+    assert carro.fator_da_arrancada == pytest.approx(1.5)
+    carro.tempo = FuscaArrancando.ARRANCADA + 0.1
+    assert carro.fator_da_arrancada == pytest.approx(1.0)
+    comum = FuscaArrancando(pygame.Vector2(), (480, 0), 18, 3, 14, 2.0)
+    assert comum.fator_da_arrancada == 1.0
+
+
 # ------------------------------------------------------------------ colabs novas
 
 @pytest.mark.parametrize("receita, ingredientes", [(AulaExpositiva, {Apostila, QuadroBranco}),
@@ -359,4 +399,5 @@ def test_veterano_camarada_usa_a_arma_exclusiva_da_classe(jogo_limpo, classe):
         for entidade in [e for e in jogo.entidades if e.grupo in ("ajudante", "projetil", "efeito") and e.ativo]:
             entidade.atualizar(1 / 30, jogo)
     [veterano] = novas(jogo, Veterano)
-    assert type(veterano.arma) is type(heroi.arma_inicial) and veterano.arma is not heroi.arma_inicial
+    copia = veterano.armas[0]
+    assert type(copia) is type(heroi.arma_inicial) and copia is not heroi.arma_inicial

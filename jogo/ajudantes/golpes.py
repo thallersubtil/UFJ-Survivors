@@ -1,10 +1,13 @@
 """O que as armas do semestre põem na arena: o dado jogado, o arco da régua, as teclas da rajada do teclado, o visto da caneta, o
-lightstick que vai e volta, os alfinetes do mapa voando e os elos da corrente do WhatsApp. Desenhados por código até a
+lightstick que vai e volta, os alfinetes do mapa voando, o fusquinha arrancando e os elos da corrente do WhatsApp. Desenhados por código até a
 arte própria ser aprovada."""
+import math
+
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoControle, FaiscaDoDado, FaiscaDoMapa, FaiscaDoTeclado, TextoFlutuante
+from jogo.efeitos import (Efeito, FaiscaDaCaneta, FaiscaDoControle, FaiscaDoDado, FaiscaDoFusca, FaiscaDoMapa,
+                          FaiscaDoTeclado, TextoFlutuante)
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
 from jogo.projeteis.projeteis import ProjetilDoHeroi, ProjetilQueAtravessa
@@ -422,6 +425,54 @@ class AlfineteVoando(ProjetilDoHeroi):
         ponta, cabeca = c + rumo * 10, c - rumo * 8
         pygame.draw.line(tela, (60, 20, 20), ponta, cabeca, 4)
         pygame.draw.circle(tela, self.CORES, (round(cabeca.x), round(cabeca.y)), 7)
+
+
+class FuscaArrancando(ProjetilDoHeroi):
+    """O fusquinha do Fusca Azul (kit da Subaru, Baseball Pitch): arranca em linha reta, muito rápido, e atropela
+    alguns inimigos. Do nível 3 em diante, empurra quem atropela. No turbo (forma suprema), o dano dobra na
+    arrancada e cai até o normal em 15 quadros: 1 + o que falta da arrancada / 15 quadros."""
+
+    ARRANCADA = 0.25                         # 15 quadros
+    INCLINACAO_MAXIMA = 35                   # graus: indo para cima ou para baixo, o fusca só inclina
+
+    def __init__(self, posicao, velocidade, dano, perfuracao, raio, duracao, empurra=False, turbo=False):
+        super().__init__(posicao, velocidade, dano, perfuracao=perfuracao, raio=raio)
+        self.DURACAO = duracao
+        self.empurra = empurra
+        self.turbo = turbo
+        self.dano_base = dano
+
+    @property
+    def fator_da_arrancada(self):
+        """Quanto o dano vale agora: 2x no instante da arrancada do turbo, caindo até 1x; 1x fora do turbo."""
+        if not self.turbo:
+            return 1.0
+        return 1 + max(0.0, self.ARRANCADA - self.tempo) / self.ARRANCADA
+
+    def ferir(self, inimigo, jogo, empurrar=True):
+        self.dano = self.dano_base * self.fator_da_arrancada
+        super().ferir(inimigo, jogo, empurrar=self.empurra)
+
+    def ao_acertar(self, inimigo, jogo):
+        jogo.adicionar(FaiscaDoFusca(inimigo.posicao))
+
+    def desenhar(self, tela, camera):
+        """O fusca de lado, de nariz para onde corre: indo para a esquerda, espelhado (nunca de rodas para cima), e
+        inclinado no máximo 35 graus (indo para cima, não fica em pé)."""
+        animacao = Recursos.animacoes("fusca_turbo" if self.turbo else "fusca_arrancando").get("correr")
+        rumo = self.velocidade if self.velocidade.length_squared() > 0 else pygame.Vector2(1, 0)
+        angulo = -math.degrees(math.atan2(rumo.y, rumo.x))
+        para_esquerda = rumo.x < 0
+        if para_esquerda:                    # espelhado, o nariz já aponta para a esquerda: gira o que falta
+            angulo = angulo - 180 if angulo > 0 else angulo + 180
+        angulo = max(-self.INCLINACAO_MAXIMA, min(self.INCLINACAO_MAXIMA, angulo))   # de lado, nunca em pé
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 18) % len(quadros)]
+            desenhar_sprite(tela, camera, imagem, self.posicao, espelhar=para_esquerda, angulo=angulo, sombra=False)
+            return
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (40, 110, 220), (round(c.x), round(c.y)), round(self.raio))
 
 
 # ------------------------------------------------------------------ Corrente de WhatsApp

@@ -475,7 +475,35 @@ def test_veterano_camarada_entra_em_campo_e_ataca(jogo_limpo):
     rodar(jogo, 0.1)
     veteranos = [e for e in jogo.entidades if isinstance(e, Veterano)]
     assert len(veteranos) == 1 and veteranos[0].multiplicador_dano == pytest.approx(0.5)
-    assert type(veteranos[0].arma) is type(jogo.jogador.armas[0])
+    assert [type(a) for a in veteranos[0].armas] == [type(jogo.jogador.armas[0])]
+
+
+def test_veterano_camarada_usa_mais_armas_do_aluno_nos_niveis_2_e_3(jogo_limpo):
+    """Como o Friend da Mumei: 50/65/80% da força; a inicial e mais 1 e 2 armas que o aluno carrega, sorteadas,
+    nunca colab. Sem arma para emprestar, a vaga espera."""
+    from jogo.armas.caramelo import Caramelo
+    from jogo.armas.colabs import AulaExpositiva
+    from jogo.armas.pequi import PequiExplosivo
+    jogo = jogo_limpo(Calouro)
+    heroi = jogo.jogador
+    heroi.armas = [heroi.arma_inicial, Caramelo(), AulaExpositiva()]
+    camarada = pegar(jogo, 1, nivel=2)
+    rodar(jogo, 0.1)
+    [veterano] = [e for e in jogo.entidades if isinstance(e, Veterano)]
+    assert veterano.forca == pytest.approx(0.65)
+    assert [type(a) for a in veterano.armas] == [type(heroi.arma_inicial), Caramelo]
+    heroi.subir_nivel_habilidade(camarada)
+    rodar(jogo, 0.1)
+    assert veterano.forca == pytest.approx(0.80)
+    assert len(veterano.armas) == 2                                  # a colab não entra: a vaga espera
+    heroi.armas.append(PequiExplosivo())
+    rodar(jogo, 0.1)
+    assert {type(a) for a in veterano.armas[1:]} == {Caramelo, PequiExplosivo}
+    copia_do_caramelo = next(a for a in veterano.armas if type(a) is Caramelo)
+    heroi.armas = [a for a in heroi.armas if type(a) is not Caramelo]    # o caramelo saiu (virou colab)
+    rodar(jogo, 0.1)
+    assert [type(a) for a in veterano.armas] == [type(heroi.arma_inicial), PequiExplosivo]
+    assert not copia_do_caramelo.cachorros                            # os cachorros da cópia foram embora
 
 
 def test_aprendendo_rapido_cresce_com_a_turma_na_tela(jogo_limpo):
@@ -517,25 +545,62 @@ def test_calouro_muda_de_periodo_a_cada_10_niveis(jogo_limpo):
 
 # ---------------------------------------------------------------- Cara da Carona
 
-def test_buzina_fere_e_atordoa_a_cada_10_s(jogo_limpo):
+def test_buzina_a_cada_10_s_fere_mais_quem_esta_perto_e_atordoa_ate_75_px(jogo_limpo):
     jogo = jogo_limpo(CaraDaCarona)
     jogo.jogador.armas = []
     jogo.jogador.imortal = True
-    pegar(jogo, 1)
-    alvo = colocar(jogo, (100, 0), "pente_ram", escala=10)
-    vida = alvo.vida
-    rodar(jogo, 10.1)
-    assert alvo.vida < vida and alvo.travado > 0
+    buzina = pegar(jogo, 0)
+    assert buzina.multiplicador_da_distancia(0) == pytest.approx(4.0)
+    assert buzina.multiplicador_da_distancia(20) == pytest.approx(4.0)
+    assert buzina.multiplicador_da_distancia(200) == pytest.approx(1.0)
+    perto = colocar(jogo, (50, 0), "pente_ram", escala=10)
+    longe = colocar(jogo, (-150, 0), "pente_ram", escala=10)
+    for alvo in (perto, longe):
+        alvo.velocidade = 0
+    rodar(jogo, 9.9)
+    assert perto.vida == perto.vida_maxima
+    rodar(jogo, 0.2)
+    assert perto.vida_maxima - perto.vida > longe.vida_maxima - longe.vida > 0
+    assert perto.travado > 1.5 and longe.travado == 0
 
 
-def test_carro_lotado_soma_dano_por_passageiro(jogo_limpo):
+def test_lotacao_ganha_caronas_e_um_desce_no_golpe_derrubando_os_colados(jogo_limpo):
+    from jogo.jogador.habilidades import Lotacao
     jogo = jogo_limpo(CaraDaCarona)
-    jogo.jogador.armas = []
-    pegar(jogo, 2)
-    for i in range(4):
-        colocar(jogo, (300 + 40 * i, 0), "pente_ram").possuir(10)
-    rodar(jogo, 0.5)
-    assert jogo.jogador.multiplicador("dano") == pytest.approx(1.12)
+    heroi = jogo.jogador
+    heroi.armas = []
+    lotacao = pegar(jogo, 1)
+    assert lotacao.caronas == 0
+    lotacao.atualizar(Lotacao.INTERVALO, heroi, jogo)
+    assert lotacao.contador == "CARONAS 2/4"
+    for _ in range(5):
+        lotacao.atualizar(Lotacao.INTERVALO, heroi, jogo)
+    assert lotacao.caronas == 4                                       # para no máximo do nível
+    colado = colocar(jogo, (40, 0), "pente_ram")
+    tia = colocar(jogo, (0, 45), "tia_da_cantina")
+    longe = colocar(jogo, (200, 0), "pente_ram")
+    vida = heroi.vida
+    assert not jogo.ferir_jogador(10)                                 # o golpe não entra
+    assert heroi.vida == vida and lotacao.caronas == 3
+    assert not colado.ativo and tia.ativo and longe.ativo
+
+
+def test_fe_no_fusca_acelera_as_armas_junta_fe_e_salva_da_queda(jogo_limpo):
+    from jogo.jogador.habilidades import FeNoFusca
+    jogo = jogo_limpo(CaraDaCarona)
+    heroi = jogo.jogador
+    recarga = heroi.mult_recarga
+    fe = pegar(jogo, 2)
+    assert heroi.mult_recarga == pytest.approx(recarga / 1.05)
+    assert fe.ao_ser_atingido(50, heroi, jogo) == 50                  # sem fé, o golpe que derruba derruba
+    jogo.rng.random = lambda: 0.0
+    for _ in range(12):
+        assert fe.ao_ser_atingido(1, heroi, jogo) == 1
+    assert fe.contador == "FÉ 10/10"
+    heroi.vida = 3
+    assert fe.ao_ser_atingido(50, heroi, jogo) == 0
+    assert heroi.vida == pytest.approx(heroi.vida_maxima * FeNoFusca.VIDA_POR_FE * 10)
+    assert heroi.invencivel == pytest.approx(FeNoFusca.INVENCIVEL_POR_FE * 10) and fe.fe == 0
 
 
 # ---------------------------------------------------------------- polimorfismo dos ganchos

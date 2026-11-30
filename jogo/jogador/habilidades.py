@@ -6,16 +6,11 @@ assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 
 from jogo.coletaveis.coletaveis import PilhaCarregada
 from jogo.config import Cor
-from jogo.efeitos import (AnelDeLevelUp, EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, OndaDoPlantao,
-                          PulsoDeCura, SeloDeImobilizar, TextoFlutuante)
+from jogo.efeitos import (AbordagemDaLotacao, AnelDeLevelUp, EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino,
+                          OndaDaBuzina, OndaDoPlantao, PulsoDeCura, SeloDeImobilizar, TextoFlutuante)
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
-
-
-def passageiros(jogo):
-    """Inimigos possuídos agora (lutam do lado do aluno)."""
-    return sum(1 for inimigo in jogo.inimigos if inimigo.possuido > 0)
 
 
 def avisar(jogo, jogador, texto, cor=Cor.DESTAQUE, tamanho=20):
@@ -468,11 +463,15 @@ class AprendendoRapido(HabilidadeComRelogio):
 
 
 class VeteranoCamarada(Habilidade):
+    """Kit da Mumei (Friend): um veterano anda junto e usa a arma inicial do calouro e, nos níveis seguintes, mais 1
+    e 2 armas sorteadas das que ele carrega, com 50/65/80% da força."""
     NOME = "Veterano Camarada"
     ICONE = "icones/veterano_camarada.png"
-    FORCA = (0.50, 0.75, 1.00)
+    FORCA = (0.50, 0.65, 0.80)
+    VAGAS = (0, 1, 2)                # armas emprestadas além da inicial
     DESCRICAO = "Um veterano anda com você e usa a sua arma inicial com 50% da força."
-    MELHORIAS = ("O veterano bate com 75% da força.", "O veterano bate com 100% da força.")
+    MELHORIAS = ("O veterano também usa outra arma sua, sorteada, e bate com 65% da força.",
+                 "O veterano usa mais uma arma sua e bate com 80% da força.")
 
     def __init__(self):
         super().__init__()
@@ -487,6 +486,7 @@ class VeteranoCamarada(Habilidade):
             self.veterano = Veterano(jogador, jogador.criar_arma_inicial())
             jogo.adicionar(self.veterano)
         self.veterano.forca = self.valor(self.FORCA)
+        self.veterano.vagas = self.valor(self.VAGAS)
 
 
 class PegandoOJeito(Habilidade):
@@ -524,68 +524,135 @@ class PegandoOJeito(Habilidade):
 
 # ---------------------------------------------------------------- Cara da Carona
 
-class CaronaSolidaria(Habilidade):
-    NOME = "Carona Solidária"
-    ICONE = "icones/carona_solidaria.png"
-    CHANCE = (0.12, 0.24, 0.36)
-    DESCRICAO = "Inimigo que morre possuído (atropelado) tem 12% de chance de deixar uma moeda."
-    MELHORIAS = ("24% de chance de moeda.", "36% de chance de moeda.")
-
-    def aplicar(self, jogador):
-        jogador.chance_carona += self.valor(self.CHANCE)
-
-
 class Buzina(Habilidade):
+    """Kit da Subaru (Duck Whisper): a cada 10 s, uma buzinada em volta. Quem está mais perto leva mais (até 4x
+    colado) e, a menos de 75 px, fica atordoado 2 s."""
     NOME = "Buzina"
     ICONE = "icones/buzina.png"
     INTERVALO = 10.0
-    RAIO = 260
-    DANO_BASE = 20
-    FORCA = (1.0, 1.5, 2.0)
-    ATORDOAMENTO = 0.6
-    DESCRICAO = "A cada 10 s, uma buzinada em volta: dano (mais forte no centro) e atordoa por um instante."
+    ALCANCE = 180                    # a força cai até aqui, depois dos 20 px colados
+    COLADO = 20
+    DANO = (12.5, 18.75, 25)         # 100/150/200% (1% = 0,125, como o Fusca)
+    REFORCO_NO_CENTRO = 3            # colado: dano x (1 + 3) = 4x
+    ATORDOAMENTO = 2.0
+    RAIO_DO_ATORDOAMENTO = 75
+    DESCRICAO = "A cada 10 s, uma buzinada em volta fere (até 4x mais forte colado) e atordoa 2 s quem está perto."
     MELHORIAS = ("Buzinada 50% mais forte.", "Buzinada com o dobro de dano.")
 
     def __init__(self):
         super().__init__()
         self._espera = self.INTERVALO
 
+    @property
+    def raio(self):
+        return self.ALCANCE + self.COLADO
+
     def aplicar(self, jogador):
         """Nada fixo: a buzina toca de tempos em tempos."""
+
+    def multiplicador_da_distancia(self, distancia):
+        """1 + 3 x (180 - max(0, d - 20)) / 180: 4x até 20 px, caindo até 1x na borda (200 px)."""
+        perto = max(0.0, self.ALCANCE - max(0.0, distancia - self.COLADO)) / self.ALCANCE
+        return 1 + self.REFORCO_NO_CENTRO * perto
 
     def atualizar(self, dt, jogador, jogo):
         self._espera -= dt
         if self._espera > 0:
             return
         self._espera = self.INTERVALO
-        base = self.DANO_BASE * self.valor(self.FORCA) * jogador.multiplicador_dano
-        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
-            perto = 1 - min(1.0, inimigo.posicao.distance_to(jogador.posicao) / self.RAIO)
-            jogo.causar_dano(inimigo, base * (1 + perto), inimigo.posicao - jogador.posicao)
-            inimigo.travar(self.ATORDOAMENTO)
-        jogo.adicionar(OndaDoGrito(jogador, self.RAIO))
+        base = self.valor(self.DANO) * jogador.multiplicador_dano
+        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.raio):
+            distancia = inimigo.posicao.distance_to(jogador.posicao)
+            jogo.causar_dano(inimigo, base * self.multiplicador_da_distancia(distancia), inimigo.posicao - jogador.posicao)
+            if distancia <= self.RAIO_DO_ATORDOAMENTO:
+                inimigo.travar(self.ATORDOAMENTO)
+        jogo.adicionar(OndaDaBuzina(jogador, self.raio))
         Recursos.tocar("buzina", 0.4)
 
 
-class CarroLotado(HabilidadeComRelogio):
-    """Gimmick do Cara da Carona: quanto mais gente no carro, mais forte."""
-    NOME = "Carro Lotado"
+class Lotacao(Habilidade):
+    """Kit da Subaru (Oozora Police): a cada 15 s entram 2 caronas no fusca (até 4/6/8). Quando um golpe vai
+    acertar o Cara da Carona, um carona desce: o golpe não entra e todo inimigo comum a 60 px cai na hora."""
+    NOME = "Lotação"
     ICONE = "icones/carro_lotado.png"
-    POR_PASSAGEIRO = (0.03, 0.04, 0.05)
-    MAXIMO = 0.60
-    DESCRICAO = "+3% de dano por passageiro (inimigo possuído) em campo, até +60%."
-    MELHORIAS = ("+4% por passageiro.", "+5% por passageiro.")
+    INTERVALO = 15.0
+    POR_VEZ = 2
+    MAXIMO = (4, 6, 8)
+    RAIO = 60
+    DESCRICAO = "A cada 15 s entram 2 caronas (até 4). Quando um golpe vai te acertar, um carona desce: o golpe " \
+                "não entra e quem está colado em você cai na hora (chefes e mini-chefes não)."
+    MELHORIAS = ("Até 6 caronas.", "Até 8 caronas.")
+
+    def __init__(self):
+        super().__init__()
+        self.caronas = 0
+        self._espera = self.INTERVALO
 
     def aplicar(self, jogador):
-        """Nada fixo: o bônus é conferido em campo."""
+        """Nada fixo: os caronas chegam com o tempo."""
 
-    def conferir(self, jogador, jogo):
-        bonus = min(self.MAXIMO, passageiros(jogo) * self.valor(self.POR_PASSAGEIRO))
-        if bonus > 0:
-            jogador.adicionar_bonus(BonusTemporario("lotado", "dano", 1 + bonus, self.INTERVALO_DE_CONFERENCIA + 0.2))
+    def atualizar(self, dt, jogador, jogo):
+        self._espera -= dt
+        if self._espera <= 0:
+            self._espera = self.INTERVALO
+            self.caronas = min(self.valor(self.MAXIMO), self.caronas + self.POR_VEZ)
+
+    def ao_ser_atingido(self, dano, jogador, jogo):
+        if dano <= 0 or self.caronas <= 0:
+            return dano
+        self.caronas -= 1
+        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
+            if inimigo.MORTE_INSTANTANEA:
+                jogo.causar_dano(inimigo, inimigo.vida * 2 + 1, inimigo.posicao - jogador.posicao)
+        jogo.adicionar(AbordagemDaLotacao(jogador, self.RAIO))
+        avisar(jogo, jogador, "DESCE, CARONA!", (250, 210, 60), 20)
+        return 0
+
+    @property
+    def contador(self):
+        return f"CARONAS {self.caronas}/{self.valor(self.MAXIMO)}"
+
+
+class FeNoFusca(Habilidade):
+    """Kit da Subaru (Sunny Optimism): armas mais rápidas; cada golpe levado pode somar fé (até 10). Quando a vida
+    zeraria, a fé toda vira 2% de vida e 0,5 s de invencibilidade por ponto."""
+    NOME = "Fé no Fusca"
+    ICONE = "icones/carona_solidaria.png"
+    PRESSA = (0.05, 0.10, 0.15)
+    CHANCE = (0.20, 0.25, 0.30)
+    MAXIMO = 10
+    VIDA_POR_FE = 0.02
+    INVENCIVEL_POR_FE = 0.5
+    DESCRICAO = "Armas 5% mais rápidas. Cada golpe levado tem 20% de chance de somar fé (até 10); se a vida zerar, " \
+                "a fé toda vira 2% de vida e 0,5 s de invencibilidade por ponto."
+    MELHORIAS = ("Armas 10% mais rápidas e 25% de chance de fé.", "Armas 15% mais rápidas e 30% de chance de fé.")
+
+    def __init__(self):
+        super().__init__()
+        self.fe = 0
+
+    def aplicar(self, jogador):
+        jogador.mult_recarga /= 1 + self.valor(self.PRESSA)
+
+    def ao_ser_atingido(self, dano, jogador, jogo):
+        if dano <= 0:
+            return dano
+        if dano >= jogador.vida and self.fe > 0:
+            jogador.vida = jogador.vida_maxima * self.VIDA_POR_FE * self.fe
+            jogador.invencivel = max(jogador.invencivel, self.INVENCIVEL_POR_FE * self.fe)
+            avisar(jogo, jogador, f"FÉ NO FUSCA! x{self.fe}", (90, 170, 255), 22)
+            self.fe = 0
+            return 0
+        if self.fe < self.MAXIMO and jogo.rng.random() < jogador.chance(self.valor(self.CHANCE)):
+            self.fe += 1
+        return dano
+
+    @property
+    def contador(self):
+        return f"FÉ {self.fe}/{self.MAXIMO}"
 
 
 HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
                CriticoNatural, ImobilizarPessoa, OMestreManda, AlunoOuvinte, PlantaoDeDuvidas, Gabarito,
                PilhaNova, NivelDoJogador, LevelUp, AprendendoRapido, VeteranoCamarada, PegandoOJeito,
-               CaronaSolidaria, Buzina, CarroLotado)
+               Buzina, Lotacao, FeNoFusca)

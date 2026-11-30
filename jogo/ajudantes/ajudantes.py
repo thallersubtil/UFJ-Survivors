@@ -1,4 +1,4 @@
-"""Ajudantes: coisas que as armas colocam na arena (cachorro, fusca, mascotes)."""
+"""Ajudantes: coisas que as armas colocam na arena (cachorro, mascotes, o veterano)."""
 import math
 from abc import ABC
 
@@ -100,42 +100,6 @@ class MascoteFlutuante(Ajudante):
             cheio = fundo.copy()
             cheio.width = round(fundo.width * self.barra())
             pygame.draw.rect(tela, (240, 140, 70), cheio)
-
-
-class FuscaVeiculo(Ajudante):
-    """Fusca azul que atravessa a tela buzinando e possui quem atropela."""
-
-    IMAGEM = "sprites/fusca.png"
-    PASTA_SPRITE = "fusca"
-    ALTURA = 56
-    VELOCIDADE = 650
-
-    def __init__(self, posicao, sentido, possessao, dano):
-        super().__init__(posicao, 34)
-        self.sentido = sentido
-        self.possessao = possessao
-        self.dano = dano
-        self.tempo = 0.0
-        self.animador = self.criar_animador()
-        self._atingidos = set()
-
-    def atualizar(self, dt, jogo):
-        self.tempo += dt
-        self.animador.atualizar(dt)
-        self.posicao.x += self.sentido * self.VELOCIDADE * dt
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            if inimigo in self._atingidos:
-                continue
-            self._atingidos.add(inimigo)
-            inimigo.possuir(self.possessao)
-            jogo.causar_dano(inimigo, self.dano, pygame.Vector2(self.sentido, -0.3))
-        if self.tempo > 0.5 and not jogo.camera.visivel(self.posicao, 300):
-            self.remover()
-
-    def desenhar(self, tela, camera):
-        imagem = self.animador.quadro_atual
-        desenhar_sprite(tela, camera, imagem, self.posicao, aura=self.aura, espelhar=self.sentido < 0,
-                        deslocamento_y=abs(math.sin(self.tempo * 30)) * 2)
 
 
 class SinalWifi(Ajudante):
@@ -328,16 +292,19 @@ class QuadroBrancoNoChao(Ajudante):
 
 
 class Veterano(Ajudante):
-    """O veterano da habilidade Veterano Camarada: anda atrás do aluno e usa uma cópia da arma inicial dele, com
-    uma fração da força. Para a arma, ele é o "dono": tem posição, mira e multiplicadores, como o aluno."""
+    """O veterano da habilidade Veterano Camarada: anda atrás do aluno e usa cópias das armas dele, com uma fração
+    da força: a arma inicial e, nos níveis 2 e 3 da habilidade, mais 1 ou 2 armas sorteadas das que o aluno carrega
+    (nem colab nem arma exclusiva). Para as armas, ele é o "dono": tem posição, mira e multiplicadores, como o
+    aluno."""
 
     ALTURA = 56
     ATRAS = 70                   # a que distância ele segue o aluno
 
-    def __init__(self, aluno, arma):
+    def __init__(self, aluno, arma_inicial):
         super().__init__(aluno.posicao - (self.ATRAS, 0), 20)
         self.aluno = aluno
-        self.arma = arma
+        self.armas = [arma_inicial]
+        self.vagas = 0           # armas emprestadas além da inicial
         self.forca = 0.5
         self.direcao_mira = pygame.Vector2(1, 0)
         self.olhando_esquerda = False
@@ -373,10 +340,28 @@ class Veterano(Ajudante):
         if alvo is not None and alvo.posicao != self.posicao:
             self.direcao_mira = (alvo.posicao - self.posicao).normalize()
             self.olhando_esquerda = self.direcao_mira.x < 0
-        inicial = next((a for a in self.aluno.armas if type(a) is type(self.arma)), None)
-        if inicial is not None and inicial.nivel != self.arma.nivel:     # acompanha o nível da arma do aluno
-            self.arma.nivel = inicial.nivel
-        self.arma.atualizar(dt, jogo, self)
+        self.emprestar(jogo)
+        for arma in self.armas:
+            original = next((a for a in self.aluno.armas if type(a) is type(arma)), None)
+            if original is not None and original.nivel != arma.nivel:   # acompanha o nível da arma do aluno
+                arma.nivel = original.nivel
+            arma.atualizar(dt, jogo, self)
+
+    def emprestar(self, jogo):
+        """Arruma as vagas: devolve a cópia de arma que o aluno não carrega mais (virou colab) e, com vaga livre,
+        sorteia outra das que ele carrega. Sem arma para emprestar, a vaga espera."""
+        inicial, *emprestadas = self.armas
+        do_aluno = {type(a) for a in self.aluno.armas}
+        ficam = [a for a in emprestadas if type(a) in do_aluno][:self.vagas]
+        for arma in emprestadas:
+            if arma not in ficam:
+                arma.ao_remover(jogo)
+        if len(ficam) < self.vagas:
+            ja = {type(a) for a in ficam}
+            opcoes = [a for a in self.aluno.armas if a.emprestavel and type(a) not in ja]
+            for arma in jogo.rng.sample(opcoes, min(len(opcoes), self.vagas - len(ficam))):
+                ficam.append(type(arma)())
+        self.armas = [inicial, *ficam]
 
     def desenhar(self, tela, camera):
         desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda,

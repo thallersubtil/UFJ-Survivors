@@ -88,7 +88,7 @@ def test_ponteiro_mergulha_em_linha_reta(jogo_limpo):
     assert ponteiro.direcao == direcao
 
 
-def test_chefe_nao_e_possuido_pelo_fusca(jogo_limpo):
+def test_chefe_nao_e_possuido(jogo_limpo):
     jogo = jogo_limpo()
     chefe = FabricaDeInimigos.criar("chefe_calculo", jogo.jogador.posicao + (300, 0))
     jogo.iniciar_chefe(chefe)

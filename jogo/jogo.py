@@ -9,7 +9,7 @@ import pygame
 from jogo.boletim import Boletim
 
 from jogo.cenario import Cenario
-from jogo.coletaveis.coletaveis import Moeda, Nota
+from jogo.coletaveis.coletaveis import Nota
 from jogo.config import (ALTURA, BONUS_67_DURACAO, BONUS_67_VELOCIDADE, LARGURA,
                          LIMITE_COLETAVEIS, LIMITE_EFEITOS, MAX_INIMIGOS, SORTEIOS_POR_PARTIDA, BANIMENTOS_POR_PARTIDA, Cor)
 from jogo.efeitos import NumeroDeDano, TextoFlutuante
@@ -295,11 +295,8 @@ class Jogo:
         inimigo.ao_morrer(self)
 
     def _contar_eliminacao(self, inimigo):
-        """Eliminação de verdade (objeto quebrável não passa por aqui): moeda da carona, placar, combo e
-        os itens que reagem a cada eliminação."""
-        carona = self.jogador.chance(self.jogador.chance_carona)
-        if inimigo.possuido > 0 and carona > 0 and self.rng.random() < carona:
-            self.adicionar(Moeda(inimigo.posicao + (12, 0)))     # Carona Solidária
+        """Eliminação de verdade (objeto quebrável não passa por aqui): placar, combo e os itens que reagem a
+        cada eliminação."""
         if self.placar.registrar_eliminacao(inimigo.valor_em_pontos):
             self._combo_67()
         self.jogador.avisar_eliminacao(inimigo, self)

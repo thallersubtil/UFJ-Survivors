@@ -444,6 +444,45 @@ class FaiscaDoMapa(FaiscaDeImpacto):
     PASTA_SPRITE = "faisca_calouro"
 
 
+class FaiscaDoFusca(FaiscaDeImpacto):
+    """A faísca azul do Fusca Azul atropelando."""
+
+    PASTA_SPRITE = "faisca_carona"
+
+
+class OndaDaBuzina(EfeitoAnimado):
+    """Buzina do Cara da Carona: a onda sonora que se abre em volta dele, do tamanho da área."""
+
+    PASTA_SPRITE = "onda_da_buzina"
+    camada = 1
+    DURACAO = 0.45
+    COR = (90, 170, 255)
+
+    def __init__(self, dono, raio):
+        super().__init__(pygame.Vector2(dono.posicao), self.DURACAO, raio)
+        self.dono = dono
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        raio = max(4, int(self.raio * (0.25 + 0.75 * self.fracao)))
+        pygame.draw.circle(tela, self.COR, (round(c.x), round(c.y)), raio, 4)
+
+
+class AbordagemDaLotacao(OndaDoPlantao):
+    """Lotação do Cara da Carona: um carona desce do fusca e a turma colada cai de uma vez (anel dourado no chão,
+    nos pés do aluno, como o do Plantão)."""
+
+    PASTA_SPRITE = "abordagem_lotacao"
+    DURACAO = 0.4
+    COR = (250, 210, 60)
+
+
 class ClaraoDoCodigo(EfeitoAnimado):
     """O clarão na saída de cada tiro da Virada de Noite."""
 

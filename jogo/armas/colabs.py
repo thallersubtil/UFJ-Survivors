@@ -34,6 +34,7 @@ class Colab(Arma, ABC):
 
     NIVEL_MAXIMO = 1
     MAX_CARIMBOS = 0
+    EMPRESTAVEL = False                # o Veterano Camarada não copia colab
     COR_SUPREMA = (255, 120, 230)      # contorno rosa: diferente do dourado do nível máximo
     MELHORIAS = ()
     INGREDIENTES = ()

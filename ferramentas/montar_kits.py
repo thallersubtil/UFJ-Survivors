@@ -77,6 +77,14 @@ KITS = {
         ("alfinete_e_faisca_6q.png", (1,), "alfinete_gps", "voar", 34),
         ("alfinete_e_faisca_6q.png", (3, 4, 5), "faisca_calouro", "explodir", 56),
     ),
+    "cara_da_carona": (
+        ("fusca_e_faisca_6q.png", (0, 1, 2), "fusca_arrancando", "correr", 34, "base"),
+        ("fusca_e_faisca_6q.png", (3, 4, 5), "faisca_carona", "explodir", 56),
+        ("turbo_e_buzina_6q.png", (0, 1, 2), "fusca_turbo", "correr", 40, "base"),
+        ("turbo_e_buzina_6q.png", (3, 4, 5), "onda_da_buzina", "explodir", 200, "centro"),
+        ("buzinaco_e_lotacao_6q.png", (0, 1, 2), "onda_buzinaco", "voar", 140, "centro"),
+        ("buzinaco_e_lotacao_6q.png", (3, 4, 5), "abordagem_lotacao", "explodir", 120, "centro"),
+    ),
 }
 
 # Folhas em faixa (uma linha só), cortadas nas colunas dadas em pixels da folha: (classe, folha, cortes, pasta,
@@ -95,6 +103,7 @@ POPUPS = {
     "monitor": ("especial_popup_chuuni.png", 230),
     "gamer": ("especial_popup_chuuni.png", 230),
     "calouro": ("especial_popup_chuuni.png", 230),
+    "cara_da_carona": ("especial_popup_chuuni.png", 230),
 }
 
 # classe: {ícone: folha}. Vai para assets/icones/<ícone>.png (64 x 64, como os outros).

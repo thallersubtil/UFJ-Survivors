@@ -2,12 +2,11 @@
 import pygame
 import pytest
 
-from jogo.ajudantes.ajudantes import FuscaVeiculo, QuadroBrancoNoChao
+from jogo.ajudantes.ajudantes import QuadroBrancoNoChao
 from jogo.armas.apostila import Apostila
 from jogo.armas.controle import Controle
 from jogo.armas.fusca import FuscaAzul
 from jogo.armas.quadro_branco import QuadroBranco
-from jogo.coletaveis.coletaveis import Moeda
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, CaraDaCarona, Calouro, Gamer, Monitor, Programador
 
@@ -74,18 +73,23 @@ def test_calourada_derruba_os_comuns_da_tela_e_acelera_as_armas(jogo_limpo):
     assert not heroi.pode_levar_dano                               # um instante invencível
 
 
-def test_lotacao_solta_um_fusca_por_faixa(jogo_limpo):
+def test_buzinaco_solta_24_ondas_na_mira_que_crescem_e_atravessam(jogo_limpo):
+    from jogo.jogador.especiais import Buzinaco, OndaDoBuzinaco
     jogo = jogo_limpo(CaraDaCarona)
-    jogo.jogador.usar_especial(jogo)
-    jogo._incorporar_novas()
-    assert sum(isinstance(e, FuscaVeiculo) for e in jogo.entidades) == len(jogo.jogador.especial.FAIXAS) == 6
-
-
-def test_carona_solidaria_solta_moeda_de_quem_morre_possuido(jogo_limpo):
-    jogo = jogo_limpo(CaraDaCarona)
-    jogo.jogador.chance_carona = 1.0
-    alvo = inimigo(jogo, (300, 0), "bug")
-    alvo.possuir(3)
-    jogo.causar_dano(alvo, 9999)
-    jogo._incorporar_novas()
-    assert any(isinstance(e, Moeda) for e in jogo.entidades)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    heroi.direcao_mira = pygame.Vector2(0, -1)
+    alvos = [inimigo(jogo, (0, -120 - 30 * i), "pente_ram") for i in range(3)]
+    for alvo in alvos:
+        alvo.velocidade = 0
+        alvo.vida_maxima = alvo.vida = 10_000
+    assert isinstance(heroi.especial, Buzinaco) and heroi.usar_especial(jogo)
+    ondas = []
+    for _ in range(round(Buzinaco.DURACAO * 60) + 2):
+        jogo.atualizar(1 / 60)
+        ondas += [e for e in jogo.entidades if isinstance(e, OndaDoBuzinaco) and e not in ondas]
+    assert len(ondas) == round(Buzinaco.DURACAO / (10 / 60)) == 24
+    assert all(o.velocidade.y < 0 and o.velocidade.x == pytest.approx(0) for o in ondas)
+    assert all(a.vida < 10_000 for a in alvos)                     # atravessa todo mundo
+    assert ondas[0].largura > OndaDoBuzinaco.BASE * OndaDoBuzinaco.LARGURA[0]   # cresce enquanto avança

@@ -54,18 +54,18 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Vida: 60 | Velocidade: 215
 - Arma inicial (exclusiva): Mapa do Campus
 - Habilidade: Aprendendo Rápido — +1% de dano por inimigo na tela (até +100%) e +1% a cada 100 inimigos eliminados na partida. | +1,5% por inimigo na tela (até +120%). | +2% por inimigo na tela (até +150%).
-- Habilidade: Veterano Camarada — Um veterano anda com você e usa a sua arma inicial com 50% da força. | O veterano bate com 75% da força. | O veterano bate com 100% da força.
+- Habilidade: Veterano Camarada — Um veterano anda com você e usa a sua arma inicial com 50% da força. | O veterano também usa outra arma sua, sorteada, e bate com 65% da força. | O veterano usa mais uma arma sua e bate com 80% da força.
 - Habilidade: Pegando o Jeito — A cada 20 inimigos eliminados, cura 10% da vida e ganha +30% de dano por 10 s. | +45% de dano. | +60% de dano.
 - Especial: Calourada — A festa derruba todo inimigo comum da tela; por 10 s, suas armas ficam 1% mais rápidas por inimigo derrubado.
 
 ### Cara da Carona
-- Descrição: Todo mundo quer carona. O Fusca vem junto.
+- Descrição: Todo mundo quer carona. Arranca o fusquinha azul e buzina até abrir caminho.
 - Vida: 65 | Velocidade: 195
 - Arma inicial (exclusiva): Fusca Azul
-- Habilidade: Carona Solidária — Inimigo que morre possuído (atropelado) tem 12% de chance de deixar uma moeda. | 24% de chance de moeda. | 36% de chance de moeda.
-- Habilidade: Buzina — A cada 10 s, uma buzinada em volta: dano (mais forte no centro) e atordoa por um instante. | Buzinada 50% mais forte. | Buzinada com o dobro de dano.
-- Habilidade: Carro Lotado — +3% de dano por passageiro (inimigo possuído) em campo, até +60%. | +4% por passageiro. | +5% por passageiro.
-- Especial: Lotação — Seis fuscas lotados cruzam a tela atropelando e possuindo inimigos.
+- Habilidade: Buzina — A cada 10 s, uma buzinada em volta fere (até 4x mais forte colado) e atordoa 2 s quem está perto. | Buzinada 50% mais forte. | Buzinada com o dobro de dano.
+- Habilidade: Lotação — A cada 15 s entram 2 caronas (até 4). Quando um golpe vai te acertar, um carona desce: o golpe não entra e quem está colado em você cai na hora (chefes e mini-chefes não). | Até 6 caronas. | Até 8 caronas.
+- Habilidade: Fé no Fusca — Armas 5% mais rápidas. Cada golpe levado tem 20% de chance de somar fé (até 10); se a vida zerar, a fé toda vira 2% de vida e 0,5 s de invencibilidade por ponto. | Armas 10% mais rápidas e 25% de chance de fé. | Armas 15% mais rápidas e 30% de chance de fé.
+- Especial: Buzinaço — Por 4 s, você buzina sem parar na direção da mira: ondas sonoras que crescem, atravessam todo mundo e empurram.
 
 ## Armas exclusivas (a arma inicial de cada classe: não aparece nas cartas nem entra em colab)
 
@@ -106,10 +106,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: GPS: 4 alfinetes maiores e mais rápidos, que vão mais longe e perseguem até 3 inimigos cada um.
 
 ### Fusca Azul
-- Nível 1: Um fusca azul atravessa a tela pelo meio da muvuca (ou em cima do chefe). Quem é atropelado sai socando os outros inimigos.
-- Nível 2: Mais 1 fusca, possessão mais longa e recarga menor.
-- Nível 3: Mais dano, possessão mais longa e recarga menor.
-- Nível 4: FUSCA MONSTRO: dois fuscas de rodas gigantes cruzam a tela esmagando várias vezes quem fica embaixo; possessão de 7 s.
+- Nível 1: Um fusquinha azul arranca em linha reta no inimigo mais perto e atropela até 3 inimigos.
+- Nível 2: Mais dano, e o fusca arranca 30% mais cedo.
+- Nível 3: O fusca corre o dobro, empurra quem atropela e arranca na metade do tempo.
+- Nível 4: FUSCA TURBO: maior, atropela até 8 inimigos e tem o dobro do dano logo na arrancada.
 
 ## Armas
 
