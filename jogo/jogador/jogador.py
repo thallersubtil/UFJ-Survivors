@@ -18,6 +18,7 @@ class Jogador(SerVivo, ABC):
 
     NOME = "Jogador"
     DESCRICAO = ""
+    FRASE = ""                   # bordão engraçado mostrado embaixo do nome na matrícula
     VIDA = 100
     VELOCIDADE = 200
     IMAGEM = ""

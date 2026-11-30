@@ -22,6 +22,7 @@ from jogo.jogador.passivas import (Cafeinado, CaronaSolidaria, InstintoOtaku, Pl
 class Otaku(Jogador):
     NOME = "Otaku"
     DESCRICAO = "Resistente e lento. O Caramelo luta junto."
+    FRASE = "I have the powers of God and anime on my side"
     VIDA = 80
     VELOCIDADE = 180
     IMAGEM = "sprites/otaku.png"
@@ -44,6 +45,7 @@ class Otaku(Jogador):
 class Programador(Jogador):
     NOME = "Programador"
     DESCRICAO = "Ágil e frágil. Ataca de longe à base de café."
+    FRASE = "Todo dia é dia de quebrar a produção"
     VIDA = 50
     VELOCIDADE = 230
     IMAGEM = "sprites/programador.png"
@@ -64,6 +66,7 @@ class Programador(Jogador):
 class MestreDeRPG(Jogador):
     NOME = "Mestre de RPG"
     DESCRICAO = "Equilibrado. O especial volta logo."
+    FRASE = "Fazer vozes femininas é seu talento secreto"
     VIDA = 60
     VELOCIDADE = 205
     IMAGEM = "sprites/mestre_de_rpg.png"
@@ -84,6 +87,7 @@ class MestreDeRPG(Jogador):
 class Monitor(Jogador):
     NOME = "Monitor"
     DESCRICAO = "Paciente. Atrasa os inimigos e se cuida sozinho."
+    FRASE = "Nada pelo povo, tudo pela bolsa"
     VIDA = 60
     VELOCIDADE = 200
     IMAGEM = "sprites/monitor.png"
@@ -104,6 +108,7 @@ class Monitor(Jogador):
 class Gamer(Jogador):
     NOME = "Gamer"
     DESCRICAO = "Rápido e frágil. Vive rolando."
+    FRASE = "Mestre em virar noites, ou jogando ou estudando"
     VIDA = 55
     VELOCIDADE = 235
     IMAGEM = "sprites/gamer.png"
@@ -124,6 +129,7 @@ class Gamer(Jogador):
 class Calouro(Jogador):
     NOME = "Calouro"
     DESCRICAO = "Começa fraco, mas aprende rápido."
+    FRASE = '"Eu não sou calouro burro" - Calouro Burro'
     VIDA = 50
     VELOCIDADE = 215
     IMAGEM = "sprites/calouro.png"
@@ -144,6 +150,7 @@ class Calouro(Jogador):
 class CaraDaCarona(Jogador):
     NOME = "Cara da Carona"
     DESCRICAO = "Todo mundo quer carona. O Fusca vem junto."
+    FRASE = "O herói nunca está atrasado, ele chega na hora que deve chegar"
     VIDA = 65
     VELOCIDADE = 195
     IMAGEM = "sprites/cara_da_carona.png"
