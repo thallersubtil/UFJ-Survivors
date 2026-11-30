@@ -231,7 +231,7 @@ def test_arma_de_disparo_ataca_mesmo_sem_inimigo_na_direcao_da_mira(jogo_limpo, 
     import importlib
     arma = getattr(importlib.import_module(f"jogo.armas.{modulo}"), classe)()
     jogo = jogo_limpo()
-    jogo.rng.randint = lambda a, b: b                 # o dado não tira 1 (o 1 erra de propósito)
+    jogo.rng.randint = lambda a, b: b                 # números fixos (o dado tira 20)
     jogo.jogador.direcao_mira = pygame.Vector2(-1, 0)
     antes = len(jogo.entidades)
     arma.atualizar(0.0, jogo, jogo.jogador)

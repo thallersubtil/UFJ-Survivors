@@ -201,11 +201,6 @@ def test_ctrl_alt_del_seis_teclas_maiores_e_headshot(jogo_limpo):
     assert teclas[0].dano == pytest.approx(teclado.valor("dano") * TecladoMecanico.DANO_DO_HEADSHOT)
 
 
-def test_teclado_e_arma_de_varios_projeteis():
-    assert TecladoMecanico().multiplos_projeteis
-    assert not DadoDeVinteLados().multiplos_projeteis              # um dado só no nível 1
-
-
 # ------------------------------------------------------------------ Caneta de Correção
 
 def test_caneta_de_correcao_estoca_e_marca_com_x(jogo_limpo):

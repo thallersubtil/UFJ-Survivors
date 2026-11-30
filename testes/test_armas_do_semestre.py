@@ -61,41 +61,40 @@ def test_mestre_de_rpg_comeca_com_o_dado_e_o_gemini_vira_arma_comum():
 
 # ------------------------------------------------------------------ Dado de 20 Lados
 
-def test_dano_do_dado_e_o_numero_tirado_com_20_triplo_e_1_errando():
+def test_o_numero_do_dado_multiplica_o_dano():
     dado, heroi = DadoDeVinteLados(), MestreDeRPG((0, 0))
     por_ponto = dado.valor("dano") * heroi.multiplicador_dano
-    assert dado.dano_da_rolagem(1, heroi) == 0
-    assert dado.dano_da_rolagem(12, heroi) == pytest.approx(12 * por_ponto)
-    assert dado.dano_da_rolagem(20, heroi) == pytest.approx(20 * por_ponto * 3)
+    assert dado.dano_da_rolagem(1, heroi) == pytest.approx(por_ponto)          # o 1 fere pouco, mas fere
+    assert dado.dano_da_rolagem(20, heroi) == pytest.approx(20 * por_ponto)
 
 
-class RngFixo:
-    def __init__(self, *numeros):
-        self.numeros = list(numeros)
-
-    def randint(self, a, b):
-        return self.numeros.pop(0)
-
-
-def test_no_maximo_o_dado_rola_com_vantagem():
-    dado = DadoDeVinteLados()
-    assert dado.rolar(RngFixo(4, 17)) == 4                # nível 1: o primeiro número vale
-    no_maximo(dado)
-    assert dado.rolar(RngFixo(4, 17)) == 17               # vantagem: fica com o maior
-    assert dado.rolar(RngFixo(19, 2)) == 19
-
-
-def test_um_natural_nao_joga_o_dado_e_vinte_joga_com_dano_triplo(jogo_limpo, monkeypatch):
-    jogo, _ = jogo_com_bugs(jogo_limpo, (200, 0))
-    dado, heroi = DadoDeVinteLados(), jogo.jogador
-    monkeypatch.setattr(jogo.rng, "randint", lambda a, b: 1)
-    dado.disparar(jogo, heroi)                     # jogou, mas errou
-    assert novas(jogo, DadoArremessado) == []
-    monkeypatch.setattr(jogo.rng, "randint", lambda a, b: 20)
-    dado.disparar(jogo, heroi)
+def test_dado_atravessa_quica_e_so_volta_a_ferir_depois_de_um_instante(jogo_limpo, monkeypatch):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (60, 0))
+    monkeypatch.setattr(jogo.rng, "randint", lambda a, b: 10)
+    DadoDeVinteLados().disparar(jogo, jogo.jogador)
     [voando] = novas(jogo, DadoArremessado)
-    assert voando.numero == 20 and voando.dano == pytest.approx(dado.dano_da_rolagem(20, heroi))
-    assert voando.velocidade.x > 0                        # vai no bug, à direita
+    assert voando.numero == 10 and voando.perfuracao > 1000
+    rumo = pygame.Vector2(voando.velocidade)
+    voando.posicao = pygame.Vector2(bug.posicao)
+    voando.verificar_colisao(jogo)
+    assert bug.vida < 10_000 and voando.quiques == 1 and voando.velocidade != rumo
+    vida = bug.vida
+    voando.verificar_colisao(jogo)
+    assert bug.vida == vida                                   # o mesmo dado não fere de novo na hora
+    voando.tempo += DadoArremessado.INTERVALO_POR_INIMIGO
+    voando.verificar_colisao(jogo)
+    assert bug.vida < vida and voando.quiques == 2
+
+
+def test_dado_so_empurra_do_nivel_3(jogo_limpo, monkeypatch):
+    jogo, _ = jogo_com_bugs(jogo_limpo, (200, 0))
+    monkeypatch.setattr(jogo.rng, "randint", lambda a, b: 20)
+    dado = DadoDeVinteLados()
+    dado.disparar(jogo, jogo.jogador)
+    assert not novas(jogo, DadoArremessado)[0].empurra
+    dado.nivel = 3
+    dado.disparar(jogo, jogo.jogador)
+    assert sum(d.empurra for d in novas(jogo, DadoArremessado)) == 2
 
 
 def test_dado_supremo_joga_tres_dados(jogo_limpo, monkeypatch):

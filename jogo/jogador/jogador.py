@@ -106,7 +106,6 @@ class Jogador(SerVivo, ABC):
         self.cargas_especial = 1
         self.chance_carona = 0.0       # Cara da Carona: moeda extra de quem morre possuído
         self.mult_moedas = 1.0
-        self.mult_multiplos = 1.0      # dano das armas que soltam vários projéteis (Código Otimizado)
         self.reforco_por_vida = 0.0    # Marmita do RU: dano a mais da arma inicial e do especial por ponto de vida
 
     def recalcular_atributos(self):
@@ -121,7 +120,6 @@ class Jogador(SerVivo, ABC):
         reforco = 1 + self.reforco_por_vida * self.vida_maxima
         for arma in self.armas:
             arma.reforco = reforco if arma is self.arma_inicial else 1.0
-            arma.reforco_multiplo = self.mult_multiplos
         self.especial.cargas_maximas = self.cargas_especial
         self.especial.reforco = reforco
         if self.vida_maxima > maxima_antes:
@@ -209,6 +207,22 @@ class Jogador(SerVivo, ABC):
             dano = reagente.multiplicar_dano(dano, inimigo, self)
         return dano
 
+    def dano_de_projetil(self, dano):
+        """O dano de um projétil do aluno, depois de cada item e habilidade dizer o seu (Código Otimizado)."""
+        for reagente in self.reagentes:
+            dano = reagente.multiplicar_dano_de_projetil(dano, self)
+        return dano
+
+    def avisar_acerto_de_projetil(self, inimigo, jogo):
+        for reagente in self.reagentes:
+            reagente.ao_acertar_com_projetil(inimigo, self, jogo)
+
+    def multiplicador_do_critico(self, multiplicador, inimigo, jogo):
+        """Quanto este crítico multiplica o dano, depois de cada item e habilidade dizer o seu (Crítico Natural)."""
+        for reagente in self.reagentes:
+            multiplicador = reagente.multiplicar_critico(multiplicador, inimigo, self, jogo)
+        return multiplicador
+
     def avisar_critico(self, inimigo, jogo):
         for reagente in self.reagentes:
             reagente.ao_critico(inimigo, self, jogo)
@@ -253,7 +267,7 @@ class Jogador(SerVivo, ABC):
         self.recalcular_atributos()
 
     def curar(self, quantidade):
-        """Recupera vida, já com o que faz a cura render mais (Garrafa Térmica, CON da Ficha de Personagem)."""
+        """Recupera vida, já com o que faz a cura render mais (Garrafa Térmica e os bônus de cura)."""
         super().curar(quantidade * self.mult_cura * self.multiplicador("cura"))
 
     @property

@@ -5,7 +5,8 @@ assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 """
 
 from jogo.config import Cor
-from jogo.efeitos import EstouroDeSpoiler, EstouroDoPrazo, OndaDoGrito, MiraDoDestino, PulsoDeCura, TextoFlutuante
+from jogo.efeitos import (EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, PulsoDeCura, SeloDeImobilizar,
+                          TextoFlutuante)
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
@@ -151,8 +152,8 @@ class PatoDeBorracha(Habilidade):
 
 
 class CodigoOtimizado(Habilidade):
-    """Kit da Towa (Apex Shooter): armas que soltam vários projéteis batem mais forte, e qualquer golpe pode
-    deixar o inimigo um pouco mais lento (acumula até a metade da velocidade)."""
+    """Kit da Towa (Apex Shooter): todo ataque de projétil bate mais forte e pode deixar o inimigo um pouco mais
+    lento (acumula até a metade da velocidade). Golpes corpo a corpo, áreas e ajudantes não contam."""
     NOME = "Código Otimizado"
     ICONE = "icones/cafeinado.png"
     BONUS = (1.10, 1.20, 1.30)
@@ -160,14 +161,17 @@ class CodigoOtimizado(Habilidade):
     LENTIDAO = 0.02
     PISO = 0.50
     DURACAO = 10.0
-    DESCRICAO = "Armas que soltam vários projéteis dão +10% de dano; cada golpe tem 20% de chance de deixar o " \
-                "inimigo 2% mais lento por 10 s (acumula até a metade da velocidade)."
-    MELHORIAS = ("+20% de dano nas armas de vários projéteis.", "+30% de dano nas armas de vários projéteis.")
+    DESCRICAO = "Projéteis dão +10% de dano; cada acerto de projétil tem 20% de chance de deixar o inimigo 2% " \
+                "mais lento por 10 s (acumula até a metade da velocidade)."
+    MELHORIAS = ("Projéteis dão +20% de dano.", "Projéteis dão +30% de dano.")
 
     def aplicar(self, jogador):
-        jogador.mult_multiplos *= self.valor(self.BONUS)
+        """Nada fixo: o efeito vem dos projéteis."""
 
-    def ao_acertar(self, inimigo, jogador, jogo):
+    def multiplicar_dano_de_projetil(self, dano, jogador):
+        return dano * self.valor(self.BONUS)
+
+    def ao_acertar_com_projetil(self, inimigo, jogador, jogo):
         if inimigo.ativo and jogo.rng.random() < jogador.chance(self.CHANCE_DE_LENTIDAO):
             inimigo.acumular_lentidao(self.LENTIDAO, self.PISO, self.DURACAO)
 
@@ -217,65 +221,62 @@ class Deadline(Habilidade):
 
 # ---------------------------------------------------------------- Mestre de RPG
 
-class RolagemDeIniciativa(Habilidade):
-    NOME = "Rolagem de Iniciativa"
+class CriticoNatural(Habilidade):
+    """Kit da Bae (Rat's Ninja Way): depois de um crítico, o Mestre rola o crítico de novo; se sair, o golpe vira
+    um crítico natural, bem mais forte. Vale para todas as armas."""
+    NOME = "Crítico Natural"
     ICONE = "icones/rolagem_de_iniciativa.png"
-    RECARGA = (0.15, 0.30, 0.45)
-    DESCRICAO = "O especial recarrega 15% mais rápido."
-    MELHORIAS = ("30% mais rápido.", "45% mais rápido.")
+    ESTENDIDO = (3.0, 4.0, 5.0)      # 2x/3x/4x do HoloCure, na escala do nosso crítico (2x em vez de 1,5x)
+    DESCRICAO = "Depois de um crítico, rola o crítico de novo: se sair, o golpe dá 3x o dano em vez de 2x."
+    MELHORIAS = ("O crítico natural dá 4x o dano.", "O crítico natural dá 5x o dano.")
 
     def aplicar(self, jogador):
-        jogador.mult_especial *= 1 - self.valor(self.RECARGA)
+        """Nada fixo: o efeito vem dos críticos."""
+
+    def multiplicar_critico(self, multiplicador, inimigo, jogador, jogo):
+        if jogo.rng.random() >= jogador.chance(jogador.chance_critico):
+            return multiplicador
+        avisar(jogo, inimigo, "CRÍTICO NATURAL!", (255, 214, 90), 16)
+        return multiplicador - jogador.MULT_CRITICO + self.valor(self.ESTENDIDO)
 
 
-class FichaDePersonagem(Habilidade):
-    NOME = "Ficha de Personagem"
+class ImobilizarPessoa(Habilidade):
+    """Kit da Bae (Down Under): cada golpe pode prender o inimigo no lugar por 2 s com uma magia de imobilizar.
+    Chefes e mini-chefes resistem (tenacidade)."""
+    NOME = "Imobilizar Pessoa"
     ICONE = "icones/ficha_de_personagem.png"
-    INTERVALO = 15.0
-    BONUS = (0.30, 0.40, 0.50)
-    ATRIBUTOS = (("FOR", "dano"), ("DES", "velocidade"), ("CON", "cura"), ("INT", "recarga"), ("SAB", "coleta"),
-                 ("CAR", "sorte"))
-    DESCRICAO = "A cada 15 s, +30% num atributo sorteado por 15 s (FOR, DES, CON, INT, SAB ou CAR)."
-    MELHORIAS = ("+40% no atributo sorteado.", "+50% no atributo sorteado.")
-
-    def __init__(self):
-        super().__init__()
-        self._espera = 0.0
-        self.atributo = None             # sigla do atributo que está valendo agora
+    CHANCE = (0.10, 0.15, 0.20)
+    DURACAO = 2.0
+    DESCRICAO = "Cada golpe tem 10% de chance de prender o inimigo no lugar por 2 s."
+    MELHORIAS = ("15% de chance.", "20% de chance.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o atributo é sorteado em campo."""
+        """Nada fixo: o efeito vem dos golpes."""
 
-    def atualizar(self, dt, jogador, jogo):
-        self._espera -= dt
-        if self._espera > 0:
+    def ao_acertar(self, inimigo, jogador, jogo):
+        if not inimigo.ativo or inimigo.travado > 0 or inimigo.TENACIDADE >= 1:
             return
-        self._espera = self.INTERVALO
-        sigla, atributo = jogo.rng.choice(self.ATRIBUTOS)
-        bonus = self.valor(self.BONUS)
-        multiplicador = 1 / (1 + bonus) if atributo == "recarga" else 1 + bonus     # recarga: menor é melhor
-        jogador.adicionar_bonus(BonusTemporario("ficha", atributo, multiplicador, self.INTERVALO))
-        self.atributo = sigla
-        avisar(jogo, jogador, f"{sigla} +{round(bonus * 100)}%!")
+        if jogo.rng.random() < jogador.chance(self.valor(self.CHANCE)):
+            inimigo.travar(self.DURACAO)
+            jogo.adicionar(SeloDeImobilizar(inimigo, self.DURACAO))
 
 
-class TesteDeResistencia(Habilidade):
-    __test__ = False             # o nome começa com "Teste", mas não é um teste do pytest
-    NOME = "Teste de Resistência"
+class OMestreManda(Habilidade):
+    """Kit da Bae (Harbinger of Chaos): mais chance de crítico; de vez em quando, o crítico adianta o especial."""
+    NOME = "O Mestre Manda"
     ICONE = "icones/teste_de_resistencia.png"
-    DIFICULDADE = (18, 16, 14)       # tirando isto ou mais no d20, o golpe não entra
-    DESCRICAO = "Ao levar um golpe, rola um d20: com 18 ou mais, o golpe não entra."
-    MELHORIAS = ("Salva com 16 ou mais.", "Salva com 14 ou mais.")
+    CRITICO = (0.10, 0.20, 0.30)
+    CHANCE_DE_ADIANTAR = 0.10        # a wiki não dá o número
+    ADIANTA_O_ESPECIAL = 1.0
+    DESCRICAO = "+10% de chance de crítico; cada crítico tem 10% de chance de adiantar o especial em 1 s."
+    MELHORIAS = ("+20% de chance de crítico.", "+30% de chance de crítico.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o efeito está em `ao_ser_atingido`."""
+        jogador.chance_critico += self.valor(self.CRITICO)
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        dado = jogo.rng.randint(1, 20)
-        if dado < self.valor(self.DIFICULDADE):
-            return dano
-        avisar(jogo, jogador, f"SALVOU! ({dado})", Cor.CURA, 18)
-        return 0
+    def ao_critico(self, inimigo, jogador, jogo):
+        if jogo.rng.random() < self.CHANCE_DE_ADIANTAR:
+            jogador.especial.adiantar_segundos(self.ADIANTA_O_ESPECIAL)
 
 
 # ---------------------------------------------------------------- Monitor
@@ -560,6 +561,6 @@ class CarroLotado(HabilidadeComRelogio):
 
 
 HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
-               RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia, PlantaoDeDuvidas, Gabarito,
+               CriticoNatural, ImobilizarPessoa, OMestreManda, PlantaoDeDuvidas, Gabarito,
                HorarioDeAtendimento, Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
                CaronaSolidaria, Buzina, CarroLotado)

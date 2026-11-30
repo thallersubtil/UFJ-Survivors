@@ -21,6 +21,17 @@ class ReageAoJogo:
         """O dano de um golpe do aluno neste inimigo, depois deste item ou habilidade dizer o seu."""
         return dano
 
+    def multiplicar_dano_de_projetil(self, dano, jogador):
+        """O dano de um projétil do aluno (teclas, dados, bolhas...), depois deste item ou habilidade dizer o seu."""
+        return dano
+
+    def ao_acertar_com_projetil(self, inimigo, jogador, jogo):
+        """Um projétil do aluno acabou de acertar um inimigo (golpes, áreas e ajudantes não contam)."""
+
+    def multiplicar_critico(self, multiplicador, inimigo, jogador, jogo):
+        """Quanto um acerto crítico multiplica o dano, depois deste item ou habilidade dizer o seu."""
+        return multiplicador
+
     def ao_critico(self, inimigo, jogador, jogo):
         """O golpe no inimigo foi crítico."""
 

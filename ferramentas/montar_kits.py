@@ -47,12 +47,19 @@ KITS = {
         ("codigo_e_prazo_6q.png", (2,), "clarao_virada", "explodir", 48),
         ("codigo_e_prazo_6q.png", (3, 4, 5), "estouro_do_prazo", "explodir", 200, "centro"),
     ),
+    "mestre_de_rpg": (
+        ("dado_e_faisca_6q.png", (0, 1, 2), "dado_mestre", "girar", 30, "centro"),
+        ("dado_e_faisca_6q.png", (3, 4, 5), "faisca_mestre", "explodir", 56),
+        ("selo_e_aura_6q.png", (0, 1, 2), "selo_imobilizar", "girar", 80, "base"),
+        ("selo_e_aura_6q.png", (3, 4, 5), "aura_rodada_extra", "girar", 150, "centro"),
+    ),
 }
 
 # classe: (arte do pop-up do especial, altura em pixels de tela). Vai para assets/especiais/<classe>.png.
 POPUPS = {
     "otaku": ("especial_popup_chuuni.png", 230),
     "programador": ("especial_popup_chuuni.png", 230),
+    "mestre_de_rpg": ("especial_popup_chuuni.png", 230),
 }
 
 # classe: {ícone: folha}. Vai para assets/icones/<ícone>.png (64 x 64, como os outros).

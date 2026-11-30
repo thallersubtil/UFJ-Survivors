@@ -10,7 +10,7 @@ from jogo.armas.cobra_python import CobraPython
 from jogo.itens.item import Item
 from jogo.jogador.classes import CLASSES, MestreDeRPG, Programador, Otaku
 from jogo.jogador.bonus import BonusTemporario
-from jogo.jogador.especiais import Stand, Zoltraak
+from jogo.jogador.especiais import RodadaExtra, Stand
 from jogo.jogador.jogador import Jogador
 
 
@@ -158,11 +158,12 @@ def test_limites_de_armas_e_itens():
         j.adicionar_item(Turbo())
 
 
-def test_zoltraak_cria_raio():
+def test_rodada_extra_tira_a_espera_das_armas():
     j = MestreDeRPG((0, 0))
     jogo = JogoFalso()
     assert j.usar_especial(jogo)
-    assert type(jogo.adicionados[0]).__name__ == "RaioZoltraak"
+    assert j.multiplicador("recarga") == pytest.approx(RodadaExtra.PRESSA)
+    assert type(jogo.adicionados[0]).__name__ == "AuraDaRodadaExtra"
 
 
 def test_cura_do_aluno_passa_pelo_multiplicador_de_cura():

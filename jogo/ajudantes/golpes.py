@@ -6,7 +6,7 @@ import math
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, FaiscaDoTeclado, TextoFlutuante
+from jogo.efeitos import Efeito, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
 from jogo.formas_supremas import AreaQueFere
 from jogo.nucleo.colisao import Colisao
 from jogo.nucleo.desenho import desenhar_sprite
@@ -25,23 +25,56 @@ def camada_transparente(tela):
 # ------------------------------------------------------------------ Dado de 20 Lados
 
 class DadoArremessado(ProjetilDoHeroi):
-    """Um d20 voando, com o número que saiu."""
+    """Um d20 voando, com o número que saiu. Atravessa todo mundo (cada inimigo leva de novo só depois de um
+    instante) e, a cada acerto, quica para outro lado, até 3 vezes."""
 
-    DURACAO = 1.2
+    DURACAO = 80 / 60
     LADO = 15
+    INTERVALO_POR_INIMIGO = 20 / 60
+    QUIQUES = 3
 
-    def __init__(self, posicao, velocidade, dano, numero):
-        super().__init__(posicao, velocidade, dano, perfuracao=1, raio=12)
+    def __init__(self, posicao, velocidade, dano, numero, raio=14, empurra=False, ao_acertar_inimigo=None):
+        super().__init__(posicao, velocidade, dano, perfuracao=10 ** 6, raio=raio)
         self.numero = numero
+        self.empurra = empurra
+        self.ao_acertar_inimigo = ao_acertar_inimigo
+        self.quiques = 0
+        self._ultimo_golpe = {}               # inimigo -> quando levou o último golpe deste dado
+
+    def verificar_colisao(self, jogo):
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
+            quando = self._ultimo_golpe.get(inimigo)
+            if quando is not None and self.tempo - quando < self.INTERVALO_POR_INIMIGO:
+                continue
+            self._ultimo_golpe[inimigo] = self.tempo
+            self.ferir(inimigo, jogo, empurrar=self.empurra)
+            jogo.adicionar(FaiscaDoDado(inimigo.posicao))
+            if self.ao_acertar_inimigo is not None:
+                self.ao_acertar_inimigo(inimigo, jogo)
+            if self.quiques < self.QUIQUES:
+                self.quiques += 1
+                self.velocidade = self.velocidade.rotate(jogo.rng.uniform(100, 260))
 
     def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("dado_mestre").get("girar")
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 14) % len(quadros)]
+            imagem = Recursos.na_altura(imagem, round(imagem.get_height() * self.raio / 14))
+            desenhar_sprite(tela, camera, imagem, self.posicao, sombra=False, aura=self.aura)
+        else:
+            centro = camera.para_tela(self.posicao)
+            giro = self.tempo * 720
+            lado = self.LADO * self.raio / 14
+            pontos = [centro + pygame.Vector2(lado, 0).rotate(giro + 60 * i) for i in range(6)]
+            pygame.draw.polygon(tela, (150, 80, 230), pontos)
+            pygame.draw.polygon(tela, (30, 20, 30), pontos, 2)
         centro = camera.para_tela(self.posicao)
-        giro = self.tempo * 720
-        pontos = [centro + pygame.Vector2(self.LADO, 0).rotate(giro + 60 * i) for i in range(6)]
-        cor = (255, 214, 90) if self.numero == 20 else (200, 60, 60)
-        pygame.draw.polygon(tela, cor, pontos)
-        pygame.draw.polygon(tela, (30, 20, 30), pontos, 2)
-        texto = Recursos.fonte(14).render(str(self.numero), True, (255, 255, 255))
+        cor = (255, 214, 90) if self.numero == 20 else (255, 255, 255)
+        texto = Recursos.fonte(14).render(str(self.numero), True, cor)
+        sombra = Recursos.fonte(14).render(str(self.numero), True, (20, 10, 30))
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            tela.blit(sombra, sombra.get_rect(center=(round(centro.x) + dx, round(centro.y) + dy)))
         tela.blit(texto, texto.get_rect(center=(round(centro.x), round(centro.y))))
 
 

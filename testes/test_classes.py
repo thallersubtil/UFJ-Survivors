@@ -8,10 +8,10 @@ from jogo.armas.teclado import TecladoMecanico
 from jogo.armas.dado import DadoDeVinteLados
 from jogo.inimigos.bug import Bug
 from jogo.jogador.classes import CLASSES, MestreDeRPG, Otaku, Programador
-from jogo.jogador.especiais import Stand, ViradaDeNoite, Zoltraak
+from jogo.jogador.especiais import RodadaExtra, Stand, ViradaDeNoite
 from jogo.jogador.habilidade import Habilidade
-from jogo.jogador.habilidades import (CodigoOtimizado, Deadline, FichaDePersonagem, OmaeWaMouShindeiru, PatoDeBorracha,
-                                      PrimeiraFila, RolagemDeIniciativa, Spoiler, TesteDeResistencia)
+from jogo.jogador.habilidades import (CodigoOtimizado, CriticoNatural, Deadline, ImobilizarPessoa, OMestreManda,
+                                      OmaeWaMouShindeiru, PatoDeBorracha, PrimeiraFila, Spoiler)
 
 
 def test_habilidade_e_abstrata():
@@ -22,7 +22,7 @@ def test_habilidade_e_abstrata():
 @pytest.mark.parametrize("classe, arma, habilidades, especial", [
     (Otaku, Lightstick, (Spoiler, OmaeWaMouShindeiru, PrimeiraFila), Stand),
     (Programador, TecladoMecanico, (PatoDeBorracha, CodigoOtimizado, Deadline), ViradaDeNoite),
-    (MestreDeRPG, DadoDeVinteLados, (RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia), Zoltraak),
+    (MestreDeRPG, DadoDeVinteLados, (CriticoNatural, ImobilizarPessoa, OMestreManda), RodadaExtra),
 ])
 def test_cada_classe_tem_ativa_habilidades_e_especial_proprios(classe, arma, habilidades, especial):
     j = classe((0, 0))
@@ -48,26 +48,31 @@ def test_classes_comecam_sem_critico():
     assert MestreDeRPG((0, 0)).chance_critico == 0
 
 
-def test_codigo_otimizado_reforca_so_as_armas_de_varios_projeteis():
-    j = Programador((0, 0))
-    teclado = j.armas[0]
-    antes = teclado.valor("dano")
-    j.adicionar_habilidade(j.habilidades_da_classe[1])
-    assert teclado.valor("dano") == pytest.approx(antes * CodigoOtimizado.BONUS[0])
-    dado = DadoDeVinteLados()                       # um dado só: não é arma de vários projéteis
-    j.adicionar_arma(dado)
-    j.recalcular_atributos()
-    assert dado.valor("dano") == pytest.approx(DadoDeVinteLados.ATRIBUTOS["dano"][0])
-
-
-def test_rolagem_de_iniciativa_recarrega_o_especial_mais_rapido():
-    j = MestreDeRPG((0, 0))
-    j.adicionar_habilidade(j.habilidades_da_classe[0])
-    assert j.mult_especial < 1
-    j.especial.restante = j.especial.RECARGA
-    restante = j.especial.restante
-    j.especial.atualizar(1.0, j.mult_recarga * j.mult_especial)
-    assert restante - j.especial.restante > 1.0
+def test_codigo_otimizado_reforca_todo_projetil_e_nenhum_golpe(jogo_limpo):
+    from jogo.ajudantes.golpes import ArcoDaRegua
+    from jogo.ajudantes.ajudantes import BolhaDoPato
+    jogo = jogo_limpo(Programador)
+    heroi = jogo.jogador
+    heroi.armas = []
+    codigo = heroi.habilidades_da_classe[1]
+    heroi.adicionar_habilidade(codigo)
+    jogo.rng.random = lambda: 0.0                   # toda vez sai a lentidão
+    jogo.rng.uniform = lambda a, b: 1.0             # sem a variação de ±10% no dano
+    alvo = Bug(heroi.posicao + (0, 300), escala=100)
+    outro = Bug(heroi.posicao + (0, -300), escala=100)
+    for bug in (alvo, outro):
+        bug.velocidade = 0
+        jogo.adicionar(bug)
+    jogo._incorporar_novas()
+    jogo.grade.reconstruir(jogo.inimigos)
+    bolha = BolhaDoPato(alvo.posicao, (0, 1), 10)               # projétil único: reforçado e deixa lento
+    vida = alvo.vida
+    bolha.verificar_colisao(jogo)
+    assert vida - alvo.vida == round(10 * CodigoOtimizado.BONUS[0]) and alvo.lento > 0
+    regua = ArcoDaRegua(heroi, (0, -1), 400, 60, 10)            # golpe: nem reforço nem lentidão
+    vida = outro.vida
+    regua.atualizar(1 / 30, jogo)
+    assert vida - outro.vida == 10 and outro.lento == 0
 
 
 def test_critico_dobra_o_dano(jogo_limpo):

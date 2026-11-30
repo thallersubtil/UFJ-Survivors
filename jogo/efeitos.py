@@ -208,10 +208,81 @@ class FaiscaDeImpacto(EfeitoAnimado):
         pygame.draw.circle(tela, (255, 230, 245), (round(c.x), round(c.y)), max(2, round(10 * (1 - self.fracao))))
 
 
+class SeloDeImobilizar(Efeito):
+    """O selo roxo de Imobilizar Pessoa preso ao inimigo enquanto ele está imobilizado."""
+
+    PASTA_SPRITE = "selo_imobilizar"
+    camada = 1
+    COR = (170, 90, 255)
+
+    def __init__(self, alvo, duracao):
+        super().__init__(pygame.Vector2(alvo.posicao), duracao, alvo.raio)
+        self.alvo = alvo
+
+    def ao_atualizar(self, dt, jogo):
+        if not self.alvo.ativo:
+            self.remover()
+            return
+        self.posicao = pygame.Vector2(self.alvo.posicao)
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get("girar")
+        largura = max(40, self.alvo.raio * 3)
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 10) % len(quadros)]
+            imagem = pygame.transform.smoothscale(imagem, (largura, round(largura * imagem.get_height() / imagem.get_width())))
+            c = camera.para_tela(self.posicao + (0, self.alvo.raio * 0.8))
+            tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
+            return
+        c = camera.para_tela(self.posicao + (0, self.alvo.raio * 0.8))
+        caixa = pygame.Rect(0, 0, largura, largura // 3)
+        caixa.center = (round(c.x), round(c.y))
+        pygame.draw.ellipse(tela, self.COR, caixa, 3)
+
+
+class AuraDaRodadaExtra(Efeito):
+    """A Rodada Extra do Mestre: dados mágicos girando em volta dele enquanto as armas não esperam."""
+
+    PASTA_SPRITE = "aura_rodada_extra"
+    camada = 1
+    COR = (170, 90, 255)
+
+    def __init__(self, dono, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao, 70)
+        self.dono = dono
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def desenhar(self, tela, camera):
+        alfa = round(200 * min(1.0, self.tempo / 0.2, (self.duracao - self.tempo) / 0.3))   # deixa ver o aluno
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get("girar")
+        c = camera.para_tela(self.posicao + (0, 12))
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 12) % len(quadros)].copy()
+            imagem.set_alpha(max(0, alfa))
+            tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
+            return
+        for i in range(6):
+            p = c + pygame.Vector2(self.raio, 0).rotate(self.tempo * 240 + i * 60)
+            pygame.draw.circle(tela, self.COR, (round(p.x), round(p.y)), 7)
+
+
 class FaiscaDoTeclado(FaiscaDeImpacto):
     """A faísca verde-terminal da tecla do Programador acertando."""
 
     PASTA_SPRITE = "faisca_programador"
+
+
+class FaiscaDoDado(FaiscaDeImpacto):
+    """A faísca roxa do dado do Mestre acertando."""
+
+    PASTA_SPRITE = "faisca_mestre"
 
 
 class ClaraoDoCodigo(EfeitoAnimado):
@@ -418,44 +489,6 @@ class EstouroDeSpoiler(EfeitoAnimado):
         marca = Recursos.fonte(18).render("!", True, (240, 210, 255))
         marca.set_alpha(alfa)
         tela.blit(marca, marca.get_rect(center=(round(centro.x), round(centro.y))))
-
-
-class RaioZoltraak(Efeito):
-    """Raio mágico que sai do herói na direção da mira e atravessa tudo."""
-
-    COMPRIMENTO = 950
-    LARGURA = 70
-    INTERVALO = 0.1
-
-    def __init__(self, dono, dano, duracao=1.5):
-        super().__init__(dono.posicao, duracao)
-        self.dono = dono
-        self.dano = dano
-        self.direcao = pygame.Vector2(dono.direcao_mira)
-        self._espera = 0.0
-
-    def ao_atualizar(self, dt, jogo):
-        self.posicao = pygame.Vector2(self.dono.posicao)
-        self.direcao = pygame.Vector2(self.dono.direcao_mira)
-        self._espera -= dt
-        if self._espera > 0:
-            return
-        self._espera = self.INTERVALO
-        fim = self.posicao + self.direcao * self.COMPRIMENTO
-        meio = (self.posicao + fim) / 2
-        for inimigo in jogo.inimigos_proximos(meio, self.COMPRIMENTO / 2 + self.LARGURA):
-            if Colisao.segmento_acerta_circulo(self.posicao, fim, self.LARGURA, inimigo.posicao, inimigo.raio):
-                jogo.causar_dano(inimigo, self.dano, self.direcao)
-
-    def desenhar(self, tela, camera):
-        inicio = camera.para_tela(self.posicao) + self.direcao * 28   # começa fora do herói
-        fim = inicio + self.direcao * self.COMPRIMENTO
-        sumindo = 1.0 if self.fracao < 0.85 else (1 - self.fracao) / 0.15
-        largura = self.LARGURA * (1 + 0.12 * math.sin(self.tempo * 40)) * sumindo
-        for cor, fator in (((140, 80, 255), 1.0), ((210, 190, 255), 0.55), ((255, 255, 255), 0.25)):
-            espessura = max(1, int(largura * fator))
-            pygame.draw.line(tela, cor, inicio, fim, espessura)
-            pygame.draw.circle(tela, cor, inicio, espessura // 2 + 4)
 
 
 class GolpeClaude(EfeitoAnimado):

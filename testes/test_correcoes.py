@@ -18,10 +18,19 @@ class InimigoFalso:
         self.posicao = pygame.Vector2(posicao)
 
 
+class JogadorFalso:
+    def dano_de_projetil(self, dano):
+        return dano
+
+    def avisar_acerto_de_projetil(self, inimigo, jogo):
+        """Ninguém reage."""
+
+
 class JogoFalso:
     def __init__(self, inimigos):
         self.inimigos = inimigos
         self.danos = []
+        self.jogador = JogadorFalso()
 
     def inimigos_proximos(self, posicao, raio):
         return list(self.inimigos)

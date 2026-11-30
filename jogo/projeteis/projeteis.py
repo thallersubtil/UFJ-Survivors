@@ -62,12 +62,19 @@ class ProjetilDoHeroi(Projetil):
             if inimigo in self.atingidos:
                 continue
             self.atingidos.add(inimigo)
-            jogo.causar_dano(inimigo, self.dano, self.velocidade)
+            self.ferir(inimigo, jogo)
             self.ao_acertar(inimigo, jogo)
             self.perfuracao -= 1
             if self.perfuracao <= 0:
                 self.remover()
                 return
+
+    def ferir(self, inimigo, jogo, empurrar=True):
+        """Fere o inimigo como projétil: o dano passa pelo que reforça projéteis e o acerto avisa quem reage a
+        projéteis (Código Otimizado), o que golpes, áreas e ajudantes não fazem."""
+        jogador = jogo.jogador
+        jogo.causar_dano(inimigo, jogador.dano_de_projetil(self.dano), self.velocidade if empurrar else None)
+        jogador.avisar_acerto_de_projetil(inimigo, jogo)
 
     def ao_acertar(self, inimigo, jogo):
         """Gancho para projéteis com efeito extra ao acertar."""

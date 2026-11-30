@@ -24,7 +24,6 @@ class Arma(ABC):
         self._nivel = 1
         self.carimbos = 0
         self.reforco = 1.0         # multiplica o dano (Marmita do RU, na arma inicial)
-        self.reforco_multiplo = 1.0    # multiplica o dano se a arma solta vários projéteis (Código Otimizado)
 
     @classmethod
     def liberada(cls, desbloqueios):
@@ -69,15 +68,7 @@ class Arma(ABC):
         valor = self.ATRIBUTOS[atributo][self._nivel - 1]
         if atributo == "dano":
             valor *= (1 + self.BONUS_CARIMBO * self.carimbos) * self.reforco
-            if self.multiplos_projeteis:
-                valor *= self.reforco_multiplo
         return valor
-
-    @property
-    def multiplos_projeteis(self):
-        """Se cada ataque solta mais de um projétil (o Código Otimizado do Programador reforça essas armas)."""
-        quantidade = self.ATRIBUTOS.get("quantidade")
-        return quantidade is not None and quantidade[self._nivel - 1] > 1
 
     @property
     def pode_afiar(self):
@@ -116,6 +107,8 @@ class ArmaDeDisparo(Arma, ABC):
     """Arma que dispara e espera a recarga para disparar de novo. Não gasta nada: só o tempo. Dispara mesmo sem
     inimigo por perto (na direção da mira), como no HoloCure."""
 
+    ESPERA_MINIMA = 0.1            # nem a Rodada Extra do Mestre faz a arma atacar mais rápido que isto
+
     def __init__(self):
         super().__init__()
         self._espera = 0.0         # segundos até o próximo disparo
@@ -144,7 +137,7 @@ class ArmaDeDisparo(Arma, ABC):
         if self._espera > 0:
             return
         self.disparar(jogo, dono)
-        self.espera = self.valor("recarga") * dono.multiplicador_recarga
+        self.espera = max(self.ESPERA_MINIMA, self.valor("recarga") * dono.multiplicador_recarga)
 
     @abstractmethod
     def disparar(self, jogo, dono):

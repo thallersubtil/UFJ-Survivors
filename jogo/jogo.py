@@ -266,7 +266,8 @@ class Jogo:
         critico = self._rolar_critico()
         if critico:
             sobra = self.jogador.chance(self.jogador.chance_critico) - 1
-            dano *= self.jogador.MULT_CRITICO + max(0.0, sobra)   # passou de 100%: crítico mais forte
+            multiplicador = self.jogador.MULT_CRITICO + max(0.0, sobra)   # passou de 100%: crítico mais forte
+            dano *= self.jogador.multiplicador_do_critico(multiplicador, inimigo, self)   # Crítico Natural
         duplo = self.jogador.multiplicador("golpe_duplo") - 1     # Combo do Gamer: chance de golpe duplo
         if duplo > 0 and self.rng.random() < duplo:
             dano *= 2

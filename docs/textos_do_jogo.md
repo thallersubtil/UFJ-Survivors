@@ -18,18 +18,18 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Vida: 50 | Velocidade: 230
 - Arma inicial (exclusiva): Teclado Mecânico
 - Habilidade: Pato de Borracha — Um pato de borracha passeia com você, junta notas e moedas, atira 3 bolhas a cada 3 s e deixa cair café. Com café na garrafa, o teclado e a Virada de Noite batem 20% mais forte. | Bolhas mais fortes. | Bolhas ainda mais fortes.
-- Habilidade: Código Otimizado — Armas que soltam vários projéteis dão +10% de dano; cada golpe tem 20% de chance de deixar o inimigo 2% mais lento por 10 s (acumula até a metade da velocidade). | +20% de dano nas armas de vários projéteis. | +30% de dano nas armas de vários projéteis.
+- Habilidade: Código Otimizado — Projéteis dão +10% de dano; cada acerto de projétil tem 20% de chance de deixar o inimigo 2% mais lento por 10 s (acumula até a metade da velocidade). | Projéteis dão +20% de dano. | Projéteis dão +30% de dano.
 - Habilidade: Deadline — Com inimigos a até 50 px, o prazo aperta; com a barra cheia, ele estoura em volta de você e joga todos longe. | Aperta a até 60 px; estouro mais forte. | Aperta a até 70 px; estouro ainda mais forte.
 - Especial: Virada de Noite — Enche a garrafa com 100 doses de café; segurando Espaço, cada dose é um tiro de código na mira que atravessa 5 inimigos.
 
 ### Mestre de RPG
-- Descrição: Equilibrado. O especial volta logo.
+- Descrição: Equilibrado. Joga dados que quicam e vive de críticos.
 - Vida: 60 | Velocidade: 205
 - Arma inicial (exclusiva): Dado de 20 Lados
-- Habilidade: Rolagem de Iniciativa — O especial recarrega 15% mais rápido. | 30% mais rápido. | 45% mais rápido.
-- Habilidade: Ficha de Personagem — A cada 15 s, +30% num atributo sorteado por 15 s (FOR, DES, CON, INT, SAB ou CAR). | +40% no atributo sorteado. | +50% no atributo sorteado.
-- Habilidade: Teste de Resistência — Ao levar um golpe, rola um d20: com 18 ou mais, o golpe não entra. | Salva com 16 ou mais. | Salva com 14 ou mais.
-- Especial: Zoltraak — Um raio mágico enorme na direção da mira, que atravessa tudo. O dano é rolado em 8d6.
+- Habilidade: Crítico Natural — Depois de um crítico, rola o crítico de novo: se sair, o golpe dá 3x o dano em vez de 2x. | O crítico natural dá 4x o dano. | O crítico natural dá 5x o dano.
+- Habilidade: Imobilizar Pessoa — Cada golpe tem 10% de chance de prender o inimigo no lugar por 2 s. | 15% de chance. | 20% de chance.
+- Habilidade: O Mestre Manda — +10% de chance de crítico; cada crítico tem 10% de chance de adiantar o especial em 1 s. | +20% de chance de crítico. | +30% de chance de crítico.
+- Especial: Rodada Extra — O Mestre se dá uma rodada extra: por 5 s, todas as armas atacam sem esperar a recarga.
 
 ### Monitor
 - Descrição: Paciente. Marca os erros com um X e se cuida sozinho.
@@ -82,10 +82,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: CTRL+ALT+DEL: 6 teclas maiores, mais dano e 5% de chance de uma tecla dourada com 4x o dano.
 
 ### Dado de 20 Lados
-- Nível 1: Joga um d20 no inimigo mais perto: o dano é o número que sai. 20 é crítico triplo; 1 erra.
-- Nível 2: Mais dano por ponto e recarga menor.
-- Nível 3: Mais 1 dado, mais dano e recarga menor.
-- Nível 4: VANTAGEM: três dados, e cada um rola duas vezes e fica com o melhor número.
+- Nível 1: Joga um d20 que atravessa os inimigos e quica até 3 vezes: o número que sai multiplica o dano.
+- Nível 2: Mais 1 dado e mais dano por ponto.
+- Nível 3: Dados maiores e mais rápidos, que empurram quem acertam.
+- Nível 4: ROLAGEM CRÍTICA: três dados e bem mais dano por ponto.
 
 ### Caneta de Correção
 - Nível 1: Estocadas da caneta vermelha na direção da mira: quem leva fica marcado com um X e apanha mais.

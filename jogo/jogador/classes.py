@@ -12,11 +12,11 @@ from jogo.armas.fusca import FuscaAzul
 from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
-from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, Stand, TelaAzul, ViradaDeNoite, Zoltraak
-from jogo.jogador.habilidades import (Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, Deadline,
-                                      FichaDePersonagem, FramePerfect, Gabarito, HorarioDeAtendimento,
-                                      OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus, PlantaoDeDuvidas, PrimeiraFila,
-                                      Reflexo, RolagemDeIniciativa, SedeDeAprender, Spoiler, TesteDeResistencia,
+from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, RodadaExtra, Stand, TelaAzul, ViradaDeNoite
+from jogo.jogador.habilidades import (Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, CriticoNatural,
+                                      Deadline, FramePerfect, Gabarito, HorarioDeAtendimento, ImobilizarPessoa,
+                                      OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus,
+                                      PlantaoDeDuvidas, PrimeiraFila, Reflexo, SedeDeAprender, Spoiler,
                                       VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
@@ -68,22 +68,23 @@ class Programador(Jogador):
 class MestreDeRPG(Jogador):
     NOME = "Mestre de RPG"
     COR = (150, 80, 230)
-    DESCRICAO = "Equilibrado. O especial volta logo."
+    DESCRICAO = "Equilibrado. Joga dados que quicam e vive de críticos."
     VIDA = 60
     VELOCIDADE = 205
     IMAGEM = "sprites/mestre_de_rpg.png"
     PASTA_SPRITE = "mestre_de_rpg"
     RETRATO = "retratos/mestre_de_rpg.png"
+    ARTE_DO_ESPECIAL = "especiais/mestre_de_rpg.png"
     ROSTO = "rostos/mestre_de_rpg.png"
 
     def criar_arma_inicial(self):
         return DadoDeVinteLados()
 
     def criar_habilidades(self):
-        return [RolagemDeIniciativa(), FichaDePersonagem(), TesteDeResistencia()]
+        return [CriticoNatural(), ImobilizarPessoa(), OMestreManda()]
 
     def criar_especial(self):
-        return Zoltraak()
+        return RodadaExtra()
 
 
 class Monitor(Jogador):

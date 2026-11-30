@@ -175,6 +175,7 @@ classDiagram
     }
     class Spoiler
     class PatoDeBorracha
+    class CriticoNatural
     class Rolamento {
         +rolando: bool
         +iniciar(direcao) bool
@@ -315,6 +316,8 @@ classDiagram
     ReageAoJogo <|-- Item
     Habilidade <|-- Spoiler
     Habilidade <|-- PatoDeBorracha
+    Habilidade <|-- CriticoNatural
+    Especial <|-- RodadaExtra
     Especial <|-- ViradaDeNoite
     ViradaDeNoite *-- GarrafaDeCafe
     Inimigo <|-- Bug

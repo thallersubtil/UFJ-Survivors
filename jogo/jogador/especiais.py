@@ -3,7 +3,7 @@ import math
 import pygame
 
 from jogo.config import Cor
-from jogo.efeitos import ClaraoDoCodigo, Efeito, FaiscaDeImpacto, RaioZoltraak, TextoFlutuante
+from jogo.efeitos import AuraDaRodadaExtra, ClaraoDoCodigo, Efeito, FaiscaDeImpacto, TextoFlutuante
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.especial import Especial
 from jogo.jogador.garrafa_de_cafe import GarrafaDeCafe
@@ -16,19 +16,20 @@ def gritar(jogo, dono, texto, cor=Cor.DESTAQUE):
     jogo.adicionar(TextoFlutuante(texto, dono.posicao - (0, 70), cor, 24, duracao=1.5))
 
 
-class Zoltraak(Especial):
-    NOME = "Zoltraak"
-    DESCRICAO = "Um raio mágico enorme na direção da mira, que atravessa tudo. O dano é rolado em 8d6."
+class RodadaExtra(Especial):
+    """Kit da Bae (Absolute Chaos): o Mestre se dá uma rodada extra; por 5 s, as armas atacam sem esperar a recarga
+    (cada uma ainda respeita a espera mínima de ArmaDeDisparo.ESPERA_MINIMA)."""
+    NOME = "Rodada Extra"
+    DESCRICAO = "O Mestre se dá uma rodada extra: por 5 s, todas as armas atacam sem esperar a recarga."
     ICONE = "icones/zoltraak.png"
-    RECARGA = 45.0
-    DADOS = 8
-    FACES = 6
-    DANO_POR_PONTO = 1.0          # cada ponto dos dados vale isto de dano a cada toque do raio
+    RECARGA = 90.0
+    DURACAO = 5.0
+    PRESSA = 1 / 10.99            # +999% de pressa: a recarga cai para 1/11
 
     def ativar(self, dono, jogo):
-        rolagem = sum(jogo.rng.randint(1, self.FACES) for _ in range(self.DADOS))
-        jogo.adicionar(RaioZoltraak(dono, rolagem * self.DANO_POR_PONTO * dono.multiplicador_dano * self.reforco))
-        gritar(jogo, dono, f"{self.DADOS}d{self.FACES} = {rolagem}!", (200, 170, 255))
+        dono.adicionar_bonus(BonusTemporario("rodada_extra", "recarga", self.PRESSA, self.DURACAO))
+        jogo.adicionar(AuraDaRodadaExtra(dono, self.DURACAO))
+        gritar(jogo, dono, "RODADA EXTRA!", (200, 150, 255))
         Recursos.tocar("especial", 0.6)
 
 

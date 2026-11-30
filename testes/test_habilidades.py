@@ -10,7 +10,8 @@ from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, Calouro, CaraDaCarona, Gamer, MestreDeRPG, Monitor, Otaku, Programador
 from jogo.jogador.especiais import ZonaDeRevisao
 from jogo.jogador.habilidade import Habilidade
-from jogo.jogador.habilidades import HABILIDADES, CodigoOtimizado
+from jogo.jogador.especiais import RodadaExtra
+from jogo.jogador.habilidades import HABILIDADES, CodigoOtimizado, ImobilizarPessoa, OMestreManda
 from jogo.progressao import Progressao
 
 
@@ -224,11 +225,11 @@ def test_codigo_otimizado_deixa_mais_lento_ate_a_metade(jogo_limpo):
     alvo = colocar(jogo, (300, 0), escala=50)
     jogo.rng.random = lambda: 0.0                                      # toda vez sai a lentidão
     for _ in range(40):
-        codigo.ao_acertar(alvo, jogo.jogador, jogo)
+        codigo.ao_acertar_com_projetil(alvo, jogo.jogador, jogo)
     assert alvo.fator_lento == pytest.approx(CodigoOtimizado.PISO)
     assert alvo.lento == pytest.approx(CodigoOtimizado.DURACAO)
     outro = colocar(jogo, (-300, 0), escala=50)
-    codigo.ao_acertar(outro, jogo.jogador, jogo)
+    codigo.ao_acertar_com_projetil(outro, jogo.jogador, jogo)
     assert outro.fator_lento == pytest.approx(1 - CodigoOtimizado.LENTIDAO)
 
 
@@ -254,33 +255,64 @@ def test_deadline_enche_com_inimigo_colado_e_estoura(jogo_limpo):
 
 # ---------------------------------------------------------------- Mestre de RPG
 
-def test_ficha_de_personagem_sorteia_um_atributo_a_cada_15_s(jogo_limpo):
+def test_critico_natural_rola_de_novo_e_bate_mais_forte(jogo_limpo):
     jogo = jogo_limpo(MestreDeRPG)
-    ficha = pegar(jogo, 1)
-    rodar(jogo, 0.1)
-    assert ficha.atributo in {sigla for sigla, _ in ficha.ATRIBUTOS} and jogo.jogador.tem_bonus("ficha")
-
-
-def test_teste_de_resistencia_anula_o_golpe_com_dado_alto(jogo_limpo):
-    jogo = jogo_limpo(MestreDeRPG)
-    pegar(jogo, 2)
     heroi = jogo.jogador
-    jogo.rng.randint = lambda a, b: 20
-    assert not jogo.ferir_jogador(30) and heroi.vida == heroi.vida_maxima
-    jogo.rng.randint = lambda a, b: 2
-    jogo.jogador.invencivel = 0
-    assert jogo.ferir_jogador(30) and heroi.vida < heroi.vida_maxima
+    heroi.armas = []
+    natural = pegar(jogo, 0)
+    heroi.chance_critico = 1.0
+    jogo.rng.uniform = lambda a, b: 1.0
+    alvo = colocar(jogo, (300, 0), escala=100)
+    vida = alvo.vida
+    jogo.causar_dano(alvo, 10)
+    assert vida - alvo.vida == round(10 * natural.ESTENDIDO[0])       # 3x em vez de 2x
+    heroi.chance_critico = 0.0
+    assert natural.multiplicar_critico(2.0, alvo, heroi, jogo) == 2.0  # sem a segunda rolagem: crítico comum
 
 
-def test_zoltraak_rola_8d6(jogo_limpo):
-    from jogo.efeitos import RaioZoltraak
-    from jogo.jogador.especiais import Zoltraak
+def test_imobilizar_pessoa_prende_os_comuns_e_nao_os_chefes(jogo_limpo):
+    from jogo.efeitos import SeloDeImobilizar
     jogo = jogo_limpo(MestreDeRPG)
-    jogo.rng.randint = lambda a, b: b                   # tudo 6: 48
-    jogo.jogador.usar_especial(jogo)
+    jogo.jogador.armas = []
+    imobilizar = pegar(jogo, 1)
+    jogo.rng.random = lambda: 0.0
+    bug = colocar(jogo, (300, 0), escala=50)
+    imobilizar.ao_acertar(bug, jogo.jogador, jogo)
+    assert bug.travado == pytest.approx(ImobilizarPessoa.DURACAO)
     jogo._incorporar_novas()
-    raio = next(e for e in jogo.entidades if isinstance(e, RaioZoltraak))
-    assert raio.dano == pytest.approx(48 * Zoltraak.DANO_POR_PONTO)
+    assert any(isinstance(e, SeloDeImobilizar) for e in jogo.entidades)
+    chefe = colocar(jogo, (0, 300), "chefe_calculo")
+    imobilizar.ao_acertar(chefe, jogo.jogador, jogo)
+    assert chefe.travado == 0
+
+
+def test_o_mestre_manda_da_critico_e_o_critico_adianta_o_especial(jogo_limpo):
+    jogo = jogo_limpo(MestreDeRPG)
+    heroi = jogo.jogador
+    manda = pegar(jogo, 2, nivel=3)
+    assert heroi.chance_critico == pytest.approx(OMestreManda.CRITICO[2])
+    heroi.especial.restante = 50
+    jogo.rng.random = lambda: 0.0
+    manda.ao_critico(None, heroi, jogo)
+    assert heroi.especial.restante == pytest.approx(50 - OMestreManda.ADIANTA_O_ESPECIAL)
+
+
+def test_rodada_extra_faz_as_armas_atacarem_quase_sem_parar(jogo_limpo):
+    from jogo.armas.arma import ArmaDeDisparo
+    jogo = jogo_limpo(MestreDeRPG)
+    heroi = jogo.jogador
+    heroi.imortal = True
+    dado = heroi.armas[0]
+    assert heroi.usar_especial(jogo)
+    dado.espera = 0
+    dado.atualizar(1 / 60, jogo, heroi)
+    assert dado.espera == pytest.approx(max(ArmaDeDisparo.ESPERA_MINIMA, 1.25 * RodadaExtra.PRESSA))
+    dado.espera = 0
+    heroi.armas[0].ATRIBUTOS = {**dado.ATRIBUTOS, "recarga": (0.5,) * 4}    # recarga curta esbarra no mínimo
+    dado.atualizar(1 / 60, jogo, heroi)
+    assert dado.espera == pytest.approx(ArmaDeDisparo.ESPERA_MINIMA)
+    rodar(jogo, RodadaExtra.DURACAO + 0.1)
+    assert heroi.multiplicador("recarga") == 1
 
 
 # ---------------------------------------------------------------- Monitor
