@@ -241,21 +241,9 @@ class Inimigo(SerVivo, ABC):
         return 1 + (self.vulnerabilidade if self.marcado else 0.0) + (self.exposicao if self.exposto > 0 else 0.0)
 
     def enfraquecer(self, duracao, fator):
-        """Calourada: por um tempo, o encostão dele dói só `fator` do normal."""
+        """Lightstick no máximo (ENCORE): por um tempo, o encostão dele dói só `fator` do normal."""
         self.fraqueza = max(self.fraqueza, duracao)
         self.fator_fraqueza = fator
-
-    def onde_estara(self, jogo, segundos):
-        """Onde ele deve estar daqui a `segundos`, para quem mira com atraso (o alfinete do Mapa do Campus): o
-        comum vem reto para o aluno, sem passar dele; parado ou travado fica onde está. Quem anda de outro jeito
-        pode sobrescrever."""
-        if self.travado > 0 or self.velocidade <= 0:
-            return pygame.Vector2(self.posicao)
-        falta = jogo.jogador.posicao - self.posicao
-        if falta.length_squared() < 1:
-            return pygame.Vector2(self.posicao)
-        passo = min(falta.length(), self.velocidade * segundos)
-        return self.posicao + falta.normalize() * passo
 
     def travar(self, duracao):
         """Imobilizar Pessoa, choque da pilha e encontrão do aluno ouvinte: por um tempo, fica parado no lugar (quem tem tenacidade total nem sente)."""

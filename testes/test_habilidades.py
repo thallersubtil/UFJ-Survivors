@@ -478,13 +478,31 @@ def test_veterano_camarada_entra_em_campo_e_ataca(jogo_limpo):
     assert type(veteranos[0].arma) is type(jogo.jogador.armas[0])
 
 
-def test_perdido_no_campus_corre_mais_cercado_e_ganha_mais_experiencia(jogo_limpo):
+def test_aprendendo_rapido_cresce_com_a_turma_na_tela(jogo_limpo):
     jogo = jogo_limpo(Calouro)
-    pegar(jogo, 2)
+    jogo.jogador.armas = []
+    pegar(jogo, 0)
+    jogo.camera.seguir(jogo.jogador.posicao)
     for i in range(5):
-        colocar(jogo, pygame.Vector2(150, 0).rotate(72 * i), "pente_ram")
+        colocar(jogo, pygame.Vector2(150, 0).rotate(72 * i), "pente_ram").travar(30)
+    jogo.placar.eliminacoes = 250
     rodar(jogo, 0.5)
-    assert jogo.jogador.multiplicador("velocidade") == pytest.approx(1.15)
+    assert jogo.jogador.multiplicador("dano") == pytest.approx(1 + 5 * 0.01 + 2 * 0.01)
+
+
+def test_pegando_o_jeito_a_cada_20_eliminacoes(jogo_limpo):
+    from jogo.jogador.habilidades import PegandoOJeito
+    jogo = jogo_limpo(Calouro)
+    heroi = jogo.jogador
+    jeito = pegar(jogo, 2)
+    heroi.vida = 10
+    alvo = colocar(jogo, (300, 0), escala=50)
+    for _ in range(19):
+        jeito.ao_eliminar(alvo, heroi, jogo)
+    assert jeito.contador == "JEITO 19/20" and not heroi.tem_bonus("pegando_o_jeito")
+    jeito.ao_eliminar(alvo, heroi, jogo)
+    assert heroi.tem_bonus("pegando_o_jeito") and heroi.multiplicador("dano") == pytest.approx(1 + PegandoOJeito.BONUS[0])
+    assert heroi.vida > 10 and jeito.eliminacoes == 0
 
 
 def test_calouro_muda_de_periodo_a_cada_10_niveis(jogo_limpo):

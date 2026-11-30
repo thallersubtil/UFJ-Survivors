@@ -444,15 +444,27 @@ class LevelUp(Habilidade):
 
 # ---------------------------------------------------------------- Calouro
 
-class SedeDeAprender(Habilidade):
-    NOME = "Sede de Aprender"
+class AprendendoRapido(HabilidadeComRelogio):
+    """Kit da Mumei (Civilization): quanto mais gente na tela, mais o calouro aprende (e bate); e cada 100
+    eliminações da partida somam mais um pouco."""
+    NOME = "Aprendendo Rápido"
     ICONE = "icones/sede_de_aprender.png"
-    EXPERIENCIA = (0.15, 0.30, 0.45)
-    DESCRICAO = "+15% de experiência."
-    MELHORIAS = ("+30% de experiência.", "+45% de experiência.")
+    POR_INIMIGO = (0.010, 0.015, 0.020)
+    MAXIMO = (1.00, 1.20, 1.50)
+    POR_CEM_ELIMINACOES = 0.01
+    DESCRICAO = "+1% de dano por inimigo na tela (até +100%) e +1% a cada 100 inimigos eliminados na partida."
+    MELHORIAS = ("+1,5% por inimigo na tela (até +120%).", "+2% por inimigo na tela (até +150%).")
 
     def aplicar(self, jogador):
-        jogador.mult_experiencia += self.valor(self.EXPERIENCIA)
+        """Nada fixo: o bônus depende de quem está na tela."""
+
+    def conferir(self, jogador, jogo):
+        tela = jogo.camera.retangulo
+        na_tela = sum(1 for inimigo in jogo.inimigos if inimigo.ALVO_DA_MIRA and tela.collidepoint(inimigo.posicao))
+        bonus = min(self.valor(self.MAXIMO), na_tela * self.valor(self.POR_INIMIGO))
+        bonus += self.POR_CEM_ELIMINACOES * (jogo.placar.eliminacoes // 100)
+        if bonus > 0:
+            jogador.adicionar_bonus(BonusTemporario("aprendendo", "dano", 1 + bonus, self.INTERVALO_DE_CONFERENCIA + 0.2))
 
 
 class VeteranoCamarada(Habilidade):
@@ -477,29 +489,37 @@ class VeteranoCamarada(Habilidade):
         self.veterano.forca = self.valor(self.FORCA)
 
 
-class PerdidoNoCampus(HabilidadeComRelogio):
-    NOME = "Perdido no Campus"
+class PegandoOJeito(Habilidade):
+    """Kit da Mumei (Bloodthirsty): cada eliminação conta; a cada 20, o calouro pega o jeito, cura 10% da vida e bate
+    mais forte por 10 s."""
+    NOME = "Pegando o Jeito"
     ICONE = "icones/perdido_no_campus.png"
-    RAIO = 260
-    POR_INIMIGO = (0.03, 0.04, 0.05)
-    MAXIMO = 0.80
-    EXPERIENCIA_EXTRA = (0.25, 0.35, 0.50)
-    DESCRICAO = "+3% de velocidade por inimigo perto (até +80%) e +25% de experiência de quem morre perto."
-    MELHORIAS = ("+4% por inimigo; +35% de experiência.", "+5% por inimigo; +50% de experiência.")
+    ELIMINACOES = 20
+    CURA = 0.10
+    BONUS = (0.30, 0.45, 0.60)
+    DURACAO = 10.0
+    DESCRICAO = "A cada 20 inimigos eliminados, cura 10% da vida e ganha +30% de dano por 10 s."
+    MELHORIAS = ("+45% de dano.", "+60% de dano.")
+
+    def __init__(self):
+        super().__init__()
+        self.eliminacoes = 0
 
     def aplicar(self, jogador):
-        """Nada fixo: o bônus depende de quem está perto."""
-
-    def conferir(self, jogador, jogo):
-        perto = len(jogo.inimigos_proximos(jogador.posicao, self.RAIO))
-        bonus = min(self.MAXIMO, perto * self.valor(self.POR_INIMIGO))
-        if bonus > 0:
-            jogador.adicionar_bonus(BonusTemporario("perdido", "velocidade", 1 + bonus,
-                                                    self.INTERVALO_DE_CONFERENCIA + 0.2))
+        """Nada fixo: o efeito vem das eliminações."""
 
     def ao_eliminar(self, inimigo, jogador, jogo):
-        if inimigo.posicao.distance_to(jogador.posicao) <= self.RAIO:
-            jogo.dar_experiencia(inimigo.valor_em_experiencia * self.valor(self.EXPERIENCIA_EXTRA))
+        self.eliminacoes += 1
+        if self.eliminacoes < self.ELIMINACOES:
+            return
+        self.eliminacoes = 0
+        jogador.curar(jogador.vida_maxima * self.CURA)
+        jogador.adicionar_bonus(BonusTemporario("pegando_o_jeito", "dano", 1 + self.valor(self.BONUS), self.DURACAO))
+        avisar(jogo, jogador, "PEGOU O JEITO!", (250, 200, 40), 20)
+
+    @property
+    def contador(self):
+        return f"JEITO {self.eliminacoes}/{self.ELIMINACOES}"
 
 
 # ---------------------------------------------------------------- Cara da Carona
@@ -567,5 +587,5 @@ class CarroLotado(HabilidadeComRelogio):
 
 HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
                CriticoNatural, ImobilizarPessoa, OMestreManda, AlunoOuvinte, PlantaoDeDuvidas, Gabarito,
-               PilhaNova, NivelDoJogador, LevelUp, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
+               PilhaNova, NivelDoJogador, LevelUp, AprendendoRapido, VeteranoCamarada, PegandoOJeito,
                CaronaSolidaria, Buzina, CarroLotado)

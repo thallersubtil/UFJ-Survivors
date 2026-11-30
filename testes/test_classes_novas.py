@@ -31,11 +31,6 @@ def test_sete_classes_com_arma_inicial_certa():
 
 
 def test_habilidades_de_atributo_melhoram_com_a_carta():
-    for classe, atributo in ((Calouro, "mult_experiencia"),):
-        heroi = classe((0, 0))
-        antes = getattr(heroi, atributo)
-        heroi.adicionar_habilidade(heroi.habilidades_da_classe[0])
-        assert getattr(heroi, atributo) > antes
     gamer = Gamer((0, 0))
     antes = gamer.mult_dano
     gamer.adicionar_habilidade(gamer.habilidades_da_classe[1])      # Nível do Jogador
@@ -65,14 +60,18 @@ def test_modo_turbo_descarrega_e_turbina_o_gamer(jogo_limpo):
     assert alvo.vida < vida
 
 
-def test_calourada_vira_parte_dos_inimigos_e_enfraquece_os_outros(jogo_limpo):
+def test_calourada_derruba_os_comuns_da_tela_e_acelera_as_armas(jogo_limpo):
+    from jogo.jogador.especiais import Calourada
     jogo = jogo_limpo(Calouro)
-    alvos = [inimigo(jogo, (120 + 20 * i, 0), "calculadora") for i in range(20)]
-    jogo.jogador.usar_especial(jogo)
-    aliados = [a for a in alvos if a.possuido > 0]
-    fracos = [a for a in alvos if a.fraqueza > 0]
-    assert aliados and fracos and len(aliados) + len(fracos) == len(alvos)
-    assert fracos[0].dano_de_contato < fracos[0].DANO
+    heroi = jogo.jogador
+    jogo.camera.seguir(heroi.posicao)
+    alvos = [inimigo(jogo, (120 + 20 * i, 0), "calculadora") for i in range(10)]
+    longe = inimigo(jogo, (3000, 0), "calculadora")              # fora da tela: fica
+    tia = inimigo(jogo, (0, 150), "tia_da_cantina")               # mini-chefe: aguenta
+    assert heroi.usar_especial(jogo)
+    assert all(not a.ativo for a in alvos) and longe.ativo and tia.ativo
+    assert heroi.multiplicador("recarga") == pytest.approx(1 / (1 + Calourada.PRESSA_POR_INIMIGO * len(alvos)))
+    assert not heroi.pode_levar_dano                               # um instante invencível
 
 
 def test_lotacao_solta_um_fusca_por_faixa(jogo_limpo):

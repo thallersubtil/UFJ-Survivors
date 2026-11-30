@@ -224,23 +224,58 @@ class RevisaoParaProva(Especial):
 
 
 class Calourada(Especial):
+    """Kit da Mumei (True Horror): a festa da calourada derruba todo inimigo comum que está na tela (chefes e
+    mini-chefes aguentam), o calouro fica um instante invencível e, por 10 s, as armas recarregam 1% mais rápido
+    por inimigo derrubado."""
     NOME = "Calourada"
-    DESCRICAO = "Festa! 60% dos inimigos em volta viram seus aliados por 12 s; os outros batem 40% mais fraco."
+    DESCRICAO = "A festa derruba todo inimigo comum da tela; por 10 s, suas armas ficam 1% mais rápidas por " \
+                "inimigo derrubado."
     ICONE = "icones/calourada.png"
-    RECARGA = 40.0
-    RAIO = 700
-    CHANCE = 0.60
-    DURACAO = 12.0
-    FRAQUEZA = 0.60
+    RECARGA = 80.0
+    DURACAO = 10.0
+    PRESSA_POR_INIMIGO = 0.01
+    INVENCIVEL = 0.5              # 30 quadros
 
     def ativar(self, dono, jogo):
-        for inimigo in jogo.inimigos_proximos(dono.posicao, self.RAIO):
-            if jogo.rng.random() < self.CHANCE:
-                inimigo.possuir(self.DURACAO)
-            else:
-                inimigo.enfraquecer(self.DURACAO, self.FRAQUEZA)
-        gritar(jogo, dono, "CALOURADA!")
+        tela = jogo.camera.retangulo
+        derrubados = 0
+        for inimigo in list(jogo.inimigos):
+            if inimigo.ativo and inimigo.MORTE_INSTANTANEA and tela.collidepoint(inimigo.posicao):
+                jogo.causar_dano(inimigo, inimigo.vida * 2 + 1)
+                derrubados += 1
+        dono.invencivel = max(dono.invencivel, self.INVENCIVEL)
+        if derrubados:
+            dono.adicionar_bonus(BonusTemporario("calourada", "recarga", 1 / (1 + self.PRESSA_POR_INIMIGO * derrubados),
+                                                 self.DURACAO))
+        jogo.adicionar(FestaDaCalourada(self.INVENCIVEL + 0.4))
+        gritar(jogo, dono, f"CALOURADA! x{derrubados}", (250, 200, 40))
         Recursos.tocar("especial", 0.6)
+
+
+class FestaDaCalourada(Efeito):
+    """A tela inteira vira festa por um instante: confete e luz na tela toda (desenhado sem câmera)."""
+
+    camada = 5
+
+    def __init__(self, duracao):
+        super().__init__(pygame.Vector2(), duracao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def desenhar(self, tela, camera):
+        alfa = round(255 * max(0.0, min(1.0, self.tempo / 0.08, (self.duracao - self.tempo) / 0.35)))
+        animacao = Recursos.animacoes("festa_calourada").get("explodir")
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[min(len(quadros) - 1, int(self.fracao * len(quadros)))]
+            imagem = pygame.transform.smoothscale(imagem, tela.get_size())
+            imagem.set_alpha(alfa)
+            tela.blit(imagem, (0, 0))
+            return
+        sup = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+        sup.fill((255, 220, 90, alfa // 3))
+        tela.blit(sup, (0, 0))
 
 
 class Lotacao(Especial):

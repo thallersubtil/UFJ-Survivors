@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from jogo.ajudantes.colabs_novas import FolhaEmEspiral, Latido, PequiEmArco, QuadroGigante, RastroDeSinal
-from jogo.ajudantes.golpes import AlfineteDoMapa, EstouroDoVisto, LightstickGirando, TeclaDaRajada, VistoGirando
+from jogo.ajudantes.golpes import AlfineteVoando, EstouroDoVisto, LightstickGirando, TeclaDaRajada, VistoGirando
 from jogo.armas.apostila import Apostila
 from jogo.armas.arma import Arma
 from jogo.armas.caneta_correcao import CanetaDeCorrecao
@@ -231,38 +231,35 @@ def test_correcao_em_massa_tres_vistos_que_estouram_no_fim(jogo_limpo):
     assert len(novas(jogo, EstouroDoVisto)) == 3
 
 
-def test_alfinete_cai_onde_o_inimigo_vai_estar_e_acerta_quem_anda_em_linha_reta(jogo_limpo):
-    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (400, 0))
-    bug.velocidade = 125                                # anda até o aluno: em 0,6 s são 75 px, mais que o raio
-    MapaDoCampus().disparar(jogo, jogo.jogador)
-    (alfinete,) = novas(jogo, AlfineteDoMapa)
-    previsto = bug.onde_estara(jogo, AlfineteDoMapa.ATRASO)
-    assert alfinete.posicao.distance_to(previsto) < 1 and previsto.x < bug.posicao.x
-    for _ in range(round(AlfineteDoMapa.ATRASO * 30) + 2):
-        bug.mover(1 / 30, jogo)
-        alfinete.atualizar(1 / 30, jogo)
+def test_mapa_joga_alfinetes_em_leque_um_depois_do_outro(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (150, 0))
+    mapa = MapaDoCampus()
+    mapa.atualizar(1 / 60, jogo, jogo.jogador)
+    assert len(novas(jogo, AlfineteVoando)) == 1
+    for _ in range(6):
+        mapa.atualizar(1 / 60, jogo, jogo.jogador)
+    alfinetes = novas(jogo, AlfineteVoando)
+    assert len(alfinetes) == 2 and alfinetes[0].velocidade.angle_to(alfinetes[1].velocidade) != 0
+    assert all(a.perfuracao == 5 and a.velocidade.x > 0 for a in alfinetes)
+    rodar(jogo, alfinetes, 0.5)
     assert bug.vida < 10_000
+    assert mapa.ALCANCE == pytest.approx(540 * 25 / 60)
 
 
-def test_quem_esta_parado_ou_travado_fica_onde_esta_na_previsao(jogo_limpo):
-    jogo, (parado,) = jogo_com_bugs(jogo_limpo, (300, 0))
-    assert parado.onde_estara(jogo, 0.6) == parado.posicao            # velocidade zero
-    parado.velocidade = 125
-    parado.travar(2)
-    assert parado.onde_estara(jogo, 0.6) == parado.posicao
-    perto = Bug(jogo.jogador.posicao + (20, 0))
-    assert perto.onde_estara(jogo, 0.6).distance_to(jogo.jogador.posicao) <= 20   # não passa do aluno
-
-
-def test_gps_traca_rota_ate_o_maior_bolo(jogo_limpo):
-    jogo, _ = jogo_com_bugs(jogo_limpo, (-300, 0), (400, 0), (420, 20), (400, 40), (430, -10))
-    mapa = no_maximo(MapaDoCampus())
-    mapa.disparar(jogo, jogo.jogador)
-    alfinetes = novas(jogo, AlfineteDoMapa)
-    assert len(alfinetes) == mapa.valor("quantidade")
-    xs = [a.posicao.x - jogo.jogador.posicao.x for a in alfinetes]
-    assert xs == sorted(xs) and xs[-1] > 350                       # do aluno até o bolo, à direita
-    assert [a.espera for a in alfinetes] == sorted(a.espera for a in alfinetes)   # em sequência
+def test_gps_os_alfinetes_perseguem_outros_inimigos(jogo_limpo):
+    jogo, (primeiro, segundo) = jogo_com_bugs(jogo_limpo, (100, 0), (100, 200))
+    alfinete = AlfineteVoando(jogo.jogador.posicao + (80, 0), (1020, 0), 10, 10, 1.0, 15, perseguicoes=3)
+    jogo.adicionar(alfinete)
+    jogo._incorporar_novas()
+    alfinete.posicao = pygame.Vector2(primeiro.posicao)
+    alfinete.verificar_colisao(jogo)
+    assert primeiro.vida < 10_000 and alfinete.perseguicoes == 2
+    assert alfinete.velocidade.y > 0                                # virou para o segundo, embaixo
+    no_maximo_mapa = no_maximo(MapaDoCampus())
+    no_maximo_mapa.disparar(jogo, jogo.jogador)
+    for _ in range(20):
+        no_maximo_mapa.atualizar(1 / 60, jogo, jogo.jogador)
+    assert sum(a.perseguicoes == MapaDoCampus.PERSEGUICOES for a in novas(jogo, AlfineteVoando)) == 4
 
 
 # ------------------------------------------------------------------ colabs novas

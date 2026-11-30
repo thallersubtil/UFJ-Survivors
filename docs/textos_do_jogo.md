@@ -50,13 +50,13 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Especial: Modo Turbo — Uma descarga fere em volta e, por 8 s, você fica com o dobro de dano, velocidade e alcance de coleta, +50% de crítico e armas 50% mais rápidas.
 
 ### Calouro
-- Descrição: Começa fraco, mas aprende rápido.
+- Descrição: Começa fraco, mas aprende rápido. Joga os alfinetes do mapa e faz a festa da calourada.
 - Vida: 60 | Velocidade: 215
 - Arma inicial (exclusiva): Mapa do Campus
-- Habilidade: Sede de Aprender — +15% de experiência. | +30% de experiência. | +45% de experiência.
+- Habilidade: Aprendendo Rápido — +1% de dano por inimigo na tela (até +100%) e +1% a cada 100 inimigos eliminados na partida. | +1,5% por inimigo na tela (até +120%). | +2% por inimigo na tela (até +150%).
 - Habilidade: Veterano Camarada — Um veterano anda com você e usa a sua arma inicial com 50% da força. | O veterano bate com 75% da força. | O veterano bate com 100% da força.
-- Habilidade: Perdido no Campus — +3% de velocidade por inimigo perto (até +80%) e +25% de experiência de quem morre perto. | +4% por inimigo; +35% de experiência. | +5% por inimigo; +50% de experiência.
-- Especial: Calourada — Festa! 60% dos inimigos em volta viram seus aliados por 12 s; os outros batem 40% mais fraco.
+- Habilidade: Pegando o Jeito — A cada 20 inimigos eliminados, cura 10% da vida e ganha +30% de dano por 10 s. | +45% de dano. | +60% de dano.
+- Especial: Calourada — A festa derruba todo inimigo comum da tela; por 10 s, suas armas ficam 1% mais rápidas por inimigo derrubado.
 
 ### Cara da Carona
 - Descrição: Todo mundo quer carona. O Fusca vem junto.
@@ -100,10 +100,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: HI-SPEC: um disparo só, grande, que atravessa tudo e fere várias vezes quem está no caminho.
 
 ### Mapa do Campus
-- Nível 1: "Você está aqui!": alfinetes caem do céu sobre inimigos perto de você, com aviso no chão.
-- Nível 2: Mais 1 alfinete, mais dano e área maior.
-- Nível 3: Mais 1 alfinete, mais dano e recarga menor.
-- Nível 4: GPS: os alfinetes caem em sequência, traçando uma rota de você até o maior bolo de inimigos.
+- Nível 1: Joga em leque 2 alfinetes do mapa que atravessam até 5 inimigos.
+- Nível 2: Mais dano, e cada alfinete atravessa até 10 inimigos.
+- Nível 3: 3 alfinetes por vez, e a jogada volta mais cedo.
+- Nível 4: GPS: 4 alfinetes maiores e mais rápidos, que vão mais longe e perseguem até 3 inimigos cada um.
 
 ### Fusca Azul
 - Nível 1: Um fusca azul atravessa a tela pelo meio da muvuca (ou em cima do chefe). Quem é atropelado sai socando os outros inimigos.

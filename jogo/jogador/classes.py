@@ -13,10 +13,10 @@ from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
 from jogo.jogador.especiais import Calourada, Lotacao, ModoTurbo, RevisaoParaProva, RodadaExtra, Stand, ViradaDeNoite
-from jogo.jogador.habilidades import (AlunoOuvinte, Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado,
-                                      CriticoNatural, Deadline, Gabarito, ImobilizarPessoa, LevelUp, NivelDoJogador,
-                                      OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus, PilhaNova,
-                                      PlantaoDeDuvidas, PrimeiraFila, SedeDeAprender, Spoiler, VeteranoCamarada)
+from jogo.jogador.habilidades import (AlunoOuvinte, AprendendoRapido, Buzina, CaronaSolidaria, CarroLotado,
+                                      CodigoOtimizado, CriticoNatural, Deadline, Gabarito, ImobilizarPessoa, LevelUp,
+                                      NivelDoJogador, OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PegandoOJeito,
+                                      PilhaNova, PlantaoDeDuvidas, PrimeiraFila, Spoiler, VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
 
@@ -133,19 +133,20 @@ class Gamer(Jogador):
 class Calouro(Jogador):
     NOME = "Calouro"
     COR = (250, 200, 40)
-    DESCRICAO = "Começa fraco, mas aprende rápido."
+    DESCRICAO = "Começa fraco, mas aprende rápido. Joga os alfinetes do mapa e faz a festa da calourada."
     VIDA = 60
     VELOCIDADE = 215
     IMAGEM = "sprites/calouro.png"
     PASTA_SPRITE = "calouro"
     RETRATO = "retratos/calouro.png"
+    ARTE_DO_ESPECIAL = "especiais/calouro.png"
     ROSTO = "rostos/calouro.png"
 
     def criar_arma_inicial(self):
         return MapaDoCampus()
 
     def criar_habilidades(self):
-        return [SedeDeAprender(), VeteranoCamarada(), PerdidoNoCampus()]
+        return [AprendendoRapido(), VeteranoCamarada(), PegandoOJeito()]
 
     def criar_especial(self):
         return Calourada()

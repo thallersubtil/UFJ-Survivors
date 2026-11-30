@@ -438,6 +438,12 @@ class FaiscaDoControle(FaiscaDeImpacto):
     PASTA_SPRITE = "faisca_gamer"
 
 
+class FaiscaDoMapa(FaiscaDeImpacto):
+    """A faísca amarela do alfinete do Mapa do Campus acertando."""
+
+    PASTA_SPRITE = "faisca_calouro"
+
+
 class ClaraoDoCodigo(EfeitoAnimado):
     """O clarão na saída de cada tiro da Virada de Noite."""
 

@@ -72,6 +72,11 @@ KITS = {
         ("pilha_e_descarga_6q.png", (1, 2), "choque_da_pilha", "explodir", 120, "centro"),
         ("pilha_e_descarga_6q.png", (3, 4, 5), "descarga_turbo", "explodir", 200, "centro"),
     ),
+    "calouro": (
+        ("alfinete_e_faisca_6q.png", (0,), "alfinete_mapa", "voar", 20),
+        ("alfinete_e_faisca_6q.png", (1,), "alfinete_gps", "voar", 34),
+        ("alfinete_e_faisca_6q.png", (3, 4, 5), "faisca_calouro", "explodir", 56),
+    ),
 }
 
 # Folhas em faixa (uma linha só), cortadas nas colunas dadas em pixels da folha: (classe, folha, cortes, pasta,
@@ -79,6 +84,7 @@ KITS = {
 FAIXAS = (
     ("monitor", "asas_3q.png", (610, 1276), "asas_da_revisao", "bater", 260),
     ("gamer", "aura_turbo_3q.png", (630, 1270), "aura_turbo", "girar", 110),
+    ("calouro", "festa_calourada.png", (), "festa_calourada", "explodir", 360),
 )
 
 # classe: (arte do pop-up do especial, altura em pixels de tela). Vai para assets/especiais/<classe>.png.
@@ -88,6 +94,7 @@ POPUPS = {
     "mestre_de_rpg": ("especial_popup_chuuni.png", 230),
     "monitor": ("especial_popup_chuuni.png", 230),
     "gamer": ("especial_popup_chuuni.png", 230),
+    "calouro": ("especial_popup_chuuni.png", 230),
 }
 
 # classe: {ícone: folha}. Vai para assets/icones/<ícone>.png (64 x 64, como os outros).

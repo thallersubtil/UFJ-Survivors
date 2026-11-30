@@ -1,10 +1,10 @@
 """O que as armas do semestre põem na arena: o dado jogado, o arco da régua, as teclas da rajada do teclado, o visto da caneta, o
-lightstick que vai e volta, os alfinetes do mapa e os elos da corrente do WhatsApp. Desenhados por código até a
+lightstick que vai e volta, os alfinetes do mapa voando e os elos da corrente do WhatsApp. Desenhados por código até a
 arte própria ser aprovada."""
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoControle, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
+from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoControle, FaiscaDoDado, FaiscaDoMapa, FaiscaDoTeclado, TextoFlutuante
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
 from jogo.projeteis.projeteis import ProjetilDoHeroi, ProjetilQueAtravessa
@@ -381,50 +381,47 @@ class LightstickGirando(ProjetilDoHeroi):
 
 # ------------------------------------------------------------------ Mapa do Campus
 
-class AlfineteDoMapa(Efeito):
-    """"Você está aqui!": um aviso no chão e, depois de um instante, um alfinete cai do céu e fere quem está perto."""
+class AlfineteVoando(ProjetilDoHeroi):
+    """Um alfinete do Mapa do Campus voando em leque (kit da Mumei, Bird Feather): atravessa alguns inimigos. Na
+    forma suprema, quando acerta alguém ou chega ao fim do alcance, vira e persegue outro inimigo, até 3 vezes."""
 
-    camada = 3
-    ATRASO = 0.6
-    ALTURA_DA_QUEDA = 220
+    CORES = (230, 50, 60)
+    ALCANCE_DA_PERSEGUICAO = 500
 
-    def __init__(self, posicao, raio, dano, atraso=0.0):
-        super().__init__(posicao, atraso + self.ATRASO + 0.25, raio)
-        self.dano = dano
-        self.espera = atraso                 # no GPS, os alfinetes caem em sequência
-        self.caiu = False
+    def __init__(self, posicao, velocidade, dano, perfuracao, duracao, raio=10, perseguicoes=0):
+        super().__init__(posicao, velocidade, dano, perfuracao=perfuracao, raio=raio)
+        self.DURACAO = duracao
+        self.perseguicoes = perseguicoes
 
-    def esta_visivel(self, camera):
-        return True
+    def atualizar(self, dt, jogo):
+        if self.perseguicoes > 0 and self.tempo + dt >= self.DURACAO:
+            self.perseguir(jogo)                     # no fim do alcance, ainda pode virar e perseguir
+        super().atualizar(dt, jogo)
 
-    @property
-    def queda(self):
-        """0 enquanto não começou a cair, 1 quando o alfinete toca o chão."""
-        return max(0.0, min(1.0, (self.tempo - self.espera) / self.ATRASO))
+    def ao_acertar(self, inimigo, jogo):
+        jogo.adicionar(FaiscaDoMapa(inimigo.posicao))
+        if self.perseguicoes > 0:
+            self.perseguir(jogo, excluir=inimigo)
 
-    def ao_atualizar(self, dt, jogo):
-        if self.caiu or self.queda < 1:
+    def perseguir(self, jogo, excluir=None):
+        alvo = jogo.inimigo_mais_proximo(self.posicao, self.ALCANCE_DA_PERSEGUICAO, excluir=excluir)
+        if alvo is None or alvo.posicao == self.posicao:
             return
-        self.caiu = True
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            jogo.causar_dano(inimigo, self.dano, inimigo.posicao - self.posicao)
+        self.perseguicoes -= 1
+        self.velocidade = (alvo.posicao - self.posicao).normalize() * self.velocidade.length()
+        self.atingidos.discard(alvo)
+        self.tempo = 0.0
 
     def desenhar(self, tela, camera):
-        if self.tempo < self.espera:
+        animacao = Recursos.animacoes("alfinete_gps" if self.raio > 10 else "alfinete_mapa").get("voar")
+        if animacao is not None:                     # o alfinete do GPS (suprema) já vem dourado e maior
+            desenhar_sprite(tela, camera, animacao.quadros[0], self.posicao, angulo=self.angulo_desenho(), sombra=False)
             return
-        centro = camera.para_tela(self.posicao)
-        cor = self.aura or (230, 50, 60)
-        sup = pygame.Surface((self.raio * 2 + 4, self.raio * 2 + 4), pygame.SRCALPHA)
-        meio = self.raio + 2
-        pygame.draw.circle(sup, (*cor, 60 if not self.caiu else 120), (meio, meio), self.raio)
-        pygame.draw.circle(sup, (*cor, 200), (meio, meio), self.raio, 2)
-        tela.blit(sup, sup.get_rect(center=(round(centro.x), round(centro.y))))
-        topo = centro - (0, self.ALTURA_DA_QUEDA * (1 - self.queda))
-        x, y = round(topo.x), round(topo.y)
-        pygame.draw.polygon(tela, (60, 20, 20), [(x - 9, y - 18), (x + 9, y - 18), (x, y)])
-        pygame.draw.circle(tela, (60, 20, 20), (x, y - 22), 11)
-        pygame.draw.circle(tela, cor, (x, y - 22), 9)
-        pygame.draw.circle(tela, (255, 255, 255), (x, y - 22), 3)
+        c = camera.para_tela(self.posicao)
+        rumo = self.velocidade.normalize() if self.velocidade.length_squared() > 0 else pygame.Vector2(1, 0)
+        ponta, cabeca = c + rumo * 10, c - rumo * 8
+        pygame.draw.line(tela, (60, 20, 20), ponta, cabeca, 4)
+        pygame.draw.circle(tela, self.CORES, (round(cabeca.x), round(cabeca.y)), 7)
 
 
 # ------------------------------------------------------------------ Corrente de WhatsApp
