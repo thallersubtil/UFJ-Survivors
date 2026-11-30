@@ -1,7 +1,7 @@
 """As 21 habilidades das classes (3 por classe). Aparecem nas cartas de nível e têm 3 níveis.
 
 Números de partida: o balanceamento (marco M5 do plano do semestre) ajusta. Cada uma tem o próprio ícone em
-assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
+assets/icones/: o chibi da classe com o objeto da habilidade (os do M6 refeitos em 30/11/2026, aprovados pelo Thaller).
 """
 
 from jogo.coletaveis.coletaveis import PilhaCarregada
@@ -42,7 +42,7 @@ class HabilidadeComRelogio(Habilidade):
 class Spoiler(Habilidade):
     """Kit da Mio (Omen): quem leva o lightstick pode levar um spoiler junto. Spoiler que mata adianta o especial."""
     NOME = "Spoiler"
-    ICONE = "icones/instinto_otaku.png"
+    ICONE = "icones/spoiler.png"
     CHANCE = (0.10, 0.15, 0.20)
     DANO = (14, 18, 21)              # 200/250/300% do lightstick no nível 1
     ESPERA = 1 / 6                   # no máximo um spoiler a cada 10 quadros
@@ -72,7 +72,7 @@ class Spoiler(Habilidade):
 class OmaeWaMouShindeiru(HabilidadeComRelogio):
     """Kit da Mio (Mama): de tempos em tempos, quem está em volta cura o aluno, e um ou outro já estava morto."""
     NOME = "Omae wa Mou Shindeiru"
-    ICONE = "icones/armadura_de_roteiro.png"
+    ICONE = "icones/omae_wa_mou_shindeiru.png"
     INTERVALO_DE_CONFERENCIA = 4.0
     RAIO = (100, 125, 150)
     CURA_POR_INIMIGO = 0.01
@@ -101,7 +101,7 @@ class OmaeWaMouShindeiru(HabilidadeComRelogio):
 class PrimeiraFila(Habilidade):
     """Kit da Mio (Cheerful Laugh): na primeira fila do show, quem chega perto apanha muito mais."""
     NOME = "Primeira Fila"
-    ICONE = "icones/poder_da_amizade.png"
+    ICONE = "icones/primeira_fila.png"
     DISTANCIA = 150
     BONUS = (1.0, 1.5, 2.0)          # dano a mais em quem está colado; cai até 0 a 150 px, sem salto na borda
     DESCRICAO = "Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +100% colados."
@@ -123,7 +123,7 @@ class PatoDeBorracha(Habilidade):
     """Kit da Towa (Devil's Familiar Bibi): o pato de borracha do debug anda com o Programador, junta notas e
     moedas, atira bolhas e deixa cair café. Com café na garrafa, o teclado e a Virada de Noite batem 1,2x."""
     NOME = "Pato de Borracha"
-    ICONE = "icones/laco_de_repeticao.png"
+    ICONE = "icones/pato_de_borracha.png"
     DANO = (10, 17, 23)              # cada bolha: 75/125/175% do teclado no nível 1
     BONUS_DO_CAFE = 1.2
     DESCRICAO = "Um pato de borracha passeia com você, junta notas e moedas, atira 3 bolhas a cada 3 s e deixa " \
@@ -151,7 +151,7 @@ class CodigoOtimizado(Habilidade):
     """Kit da Towa (Apex Shooter): todo ataque de projétil bate mais forte e pode deixar o inimigo um pouco mais
     lento (acumula até a metade da velocidade). Golpes corpo a corpo, áreas e ajudantes não contam."""
     NOME = "Código Otimizado"
-    ICONE = "icones/cafeinado.png"
+    ICONE = "icones/codigo_otimizado.png"
     BONUS = (1.10, 1.20, 1.30)
     CHANCE_DE_LENTIDAO = 0.20        # a wiki não dá a chance
     LENTIDAO = 0.02
@@ -176,7 +176,7 @@ class Deadline(Habilidade):
     """Kit da Towa (Mad Devilish): com inimigo colado, o prazo aperta; quando a barra enche, ela estoura em volta do
     Programador e joga todo mundo longe."""
     NOME = "Deadline"
-    ICONE = "icones/compilar.png"
+    ICONE = "icones/deadline.png"
     RAIO = (50, 60, 70)              # da borda do corpo do aluno
     ENCHE_POR_SEGUNDO = 25           # a wiki não diz quão rápido enche
     MAXIMO = 100
@@ -221,7 +221,7 @@ class CriticoNatural(Habilidade):
     """Kit da Bae (Rat's Ninja Way): depois de um crítico, o Mestre rola o crítico de novo; se sair, o golpe vira
     um crítico natural, bem mais forte. Vale para todas as armas."""
     NOME = "Crítico Natural"
-    ICONE = "icones/rolagem_de_iniciativa.png"
+    ICONE = "icones/critico_natural.png"
     ESTENDIDO = (3.0, 4.0, 5.0)      # 2x/3x/4x do HoloCure, na escala do nosso crítico (2x em vez de 1,5x)
     DESCRICAO = "Depois de um crítico, rola o crítico de novo: se sair, o golpe dá 3x o dano em vez de 2x."
     MELHORIAS = ("O crítico natural dá 4x o dano.", "O crítico natural dá 5x o dano.")
@@ -240,7 +240,7 @@ class ImobilizarPessoa(Habilidade):
     """Kit da Bae (Down Under): cada golpe pode prender o inimigo no lugar por 2 s com uma magia de imobilizar.
     Chefes e mini-chefes resistem (tenacidade)."""
     NOME = "Imobilizar Pessoa"
-    ICONE = "icones/ficha_de_personagem.png"
+    ICONE = "icones/imobilizar_pessoa.png"
     CHANCE = (0.10, 0.15, 0.20)
     DURACAO = 2.0
     DESCRICAO = "Cada golpe tem 10% de chance de prender o inimigo no lugar por 2 s."
@@ -260,7 +260,7 @@ class ImobilizarPessoa(Habilidade):
 class OMestreManda(Habilidade):
     """Kit da Bae (Harbinger of Chaos): mais chance de crítico; de vez em quando, o crítico adianta o especial."""
     NOME = "O Mestre Manda"
-    ICONE = "icones/teste_de_resistencia.png"
+    ICONE = "icones/o_mestre_manda.png"
     CRITICO = (0.10, 0.20, 0.30)
     CHANCE_DE_ADIANTAR = 0.10        # a wiki não dá o número
     ADIANTA_O_ESPECIAL = 1.0
@@ -281,7 +281,7 @@ class AlunoOuvinte(Habilidade):
     """Kit da Sora (Ankimo): um aluno ouvinte corre até o inimigo mais perto do Monitor e o empurra para longe; o
     empurrado pode ficar parado 3 s. No caminho, ele junta notas e moedas."""
     NOME = "Aluno Ouvinte"
-    ICONE = "icones/plantao_de_duvidas.png"
+    ICONE = "icones/aluno_ouvinte.png"
     DANO = (13, 19, 25)              # 50/75/100% (1% = 0,25, como a caneta)
     VELOCIDADE = (1.5, 1.75, 2.0)    # vezes a velocidade do Monitor
     CHANCE_DE_PRENDER = (0.20, 0.25, 0.30)
@@ -313,7 +313,7 @@ class PlantaoDeDuvidas(Habilidade):
     """Kit da Sora (Idol Healing): toda vez que o Monitor se cura, quem está em volta apanha, mais forte quanto
     maior a cura. A regeneração contínua não conta."""
     NOME = "Plantão de Dúvidas"
-    ICONE = "icones/horario_de_atendimento.png"
+    ICONE = "icones/plantao_de_duvidas.png"
     RAIO = (100, 125, 150)
     DANO = (31, 38, 44)              # 125/150/175% (1% = 0,25, como a caneta)...
     DANO_POR_VIDA = 0.5              # ...mais 2% por ponto de vida curado
@@ -385,7 +385,7 @@ class PilhaNova(Habilidade):
     """Kit da Roboco (Battery Charged): quem morre pode deixar uma pilha. Pegar a pilha dá experiência extra e dá um
     choque nos inimigos em volta. O Ímã também puxa as pilhas."""
     NOME = "Pilha Nova"
-    ICONE = "icones/reflexo.png"
+    ICONE = "icones/pilha_nova.png"
     CHANCE = (0.10, 0.15, 0.20)
     EXPERIENCIA_EXTRA = (0.50, 0.75, 1.00)   # da experiência de quem morreu
     DESCRICAO = "Cada inimigo eliminado tem 10% de chance de deixar uma pilha: ela dá +50% da experiência dele e " \
@@ -404,7 +404,7 @@ class PilhaNova(Habilidade):
 class NivelDoJogador(Habilidade):
     """Kit da Roboco (Hi-Level): o Gamer fica mais forte a cada nível e mais certeiro a cada 10."""
     NOME = "Nível do Jogador"
-    ICONE = "icones/frame_perfect.png"
+    ICONE = "icones/nivel_do_jogador.png"
     DANO_POR_NIVEL = (0.010, 0.011, 0.012)
     CRITICO_A_CADA_10 = (0.03, 0.04, 0.05)
     DESCRICAO = "+1% de dano por nível do aluno e +3% de chance de crítico a cada 10 níveis."
@@ -419,7 +419,7 @@ class LevelUp(Habilidade):
     """Kit da Roboco (Robo-Discharge): a cada nível ganho, um anel elétrico envolve o Gamer por 5 s e fere quem
     encosta. Vale do próximo nível depois de pegar a carta."""
     NOME = "LEVEL UP!"
-    ICONE = "icones/combo.png"
+    ICONE = "icones/level_up.png"
     DURACAO = 5.0
     DANO = (10, 12.5, 15)                # 100/125/150% (1% = 0,1)...
     DANO_POR_NIVEL = 0.1                 # ...mais 1% por nível do aluno
@@ -493,7 +493,7 @@ class PegandoOJeito(Habilidade):
     """Kit da Mumei (Bloodthirsty): cada eliminação conta; a cada 20, o calouro pega o jeito, cura 10% da vida e bate
     mais forte por 10 s."""
     NOME = "Pegando o Jeito"
-    ICONE = "icones/perdido_no_campus.png"
+    ICONE = "icones/pegando_o_jeito.png"
     ELIMINACOES = 20
     CURA = 0.10
     BONUS = (0.30, 0.45, 0.60)
@@ -619,7 +619,7 @@ class FeNoFusca(Habilidade):
     que a Lotação anulou também conta. Quando a vida zeraria, a fé toda vira 2% de vida e 0,5 s de invencibilidade
     por ponto. Vê o golpe depois de todos (ORDEM_NO_GOLPE), com o dano que de fato entraria."""
     NOME = "Fé no Fusca"
-    ICONE = "icones/carona_solidaria.png"
+    ICONE = "icones/fe_no_fusca.png"
     PRESSA = (0.05, 0.10, 0.15)
     CHANCE = (0.20, 0.25, 0.30)
     MAXIMO = 10

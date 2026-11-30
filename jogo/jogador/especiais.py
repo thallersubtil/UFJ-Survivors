@@ -23,7 +23,7 @@ class RodadaExtra(Especial):
     (cada uma ainda respeita a espera mínima de ArmaDeDisparo.ESPERA_MINIMA)."""
     NOME = "Rodada Extra"
     DESCRICAO = "O Mestre se dá uma rodada extra: por 5 s, todas as armas atacam sem esperar a recarga."
-    ICONE = "icones/zoltraak.png"
+    ICONE = "icones/rodada_extra.png"
     RECARGA = 90.0
     DURACAO = 5.0
     PRESSA = 1 / 10.99            # +999% de pressa: a recarga cai para 1/11
@@ -132,7 +132,7 @@ class ModoTurbo(Especial):
     NOME = "Modo Turbo"
     DESCRICAO = "Uma descarga fere em volta e, por 8 s, você fica com o dobro de dano, velocidade e alcance de " \
                 "coleta, +50% de crítico e armas 50% mais rápidas."
-    ICONE = "icones/tela_azul.png"
+    ICONE = "icones/modo_turbo.png"
     RECARGA = 60.0
     DURACAO = 8.0
     DANO_DA_DESCARGA = 30         # 300% (1% = 0,1, como o Controle)
@@ -209,7 +209,7 @@ class RevisaoParaProva(Especial):
     NOME = "Revisão para Prova"
     DESCRICAO = "Por 10 s, você bate e se cura 50% mais, e asas de folhas de caderno ferem quem chega perto e às " \
                 "vezes te curam."
-    ICONE = "icones/caderno.png"
+    ICONE = "icones/revisao_para_prova.png"
     RECARGA = 70.0
     DURACAO = 10.0
     REFORCO = 1.5
@@ -284,7 +284,7 @@ class Buzinaco(Especial):
     NOME = "Buzinaço"
     DESCRICAO = "Por 4 s, você buzina sem parar na direção da mira: ondas sonoras que crescem, atravessam todo " \
                 "mundo e empurram."
-    ICONE = "icones/buzina.png"
+    ICONE = "icones/buzinaco.png"
     RECARGA = 70.0
     DURACAO = 4.0
     DANO = 15                     # por onda (120%; 1% = 0,125, como o Fusca)
