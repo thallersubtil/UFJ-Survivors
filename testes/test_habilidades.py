@@ -580,9 +580,41 @@ def test_lotacao_ganha_caronas_e_um_desce_no_golpe_derrubando_os_colados(jogo_li
     tia = colocar(jogo, (0, 45), "tia_da_cantina")
     longe = colocar(jogo, (200, 0), "pente_ram")
     vida = heroi.vida
-    assert not jogo.ferir_jogador(10)                                 # o golpe não entra
+    assert not jogo.ferir_jogador(10, atacante=colado)               # o encostão não dói
     assert heroi.vida == vida and lotacao.caronas == 3
     assert not colado.ativo and tia.ativo and longe.ativo
+
+
+def test_lotacao_nao_segura_golpe_de_chefe_mini_chefe_nem_projetil(jogo_limpo):
+    """Como no HoloCure, a algema só pega quem encosta e pode ser preso: o resto dói e não gasta carona."""
+    from jogo.jogador.habilidades import Lotacao
+    jogo = jogo_limpo(CaraDaCarona)
+    heroi = jogo.jogador
+    heroi.armas = []
+    lotacao = pegar(jogo, 1)
+    lotacao.atualizar(Lotacao.INTERVALO, heroi, jogo)
+    tia = colocar(jogo, (0, 45), "tia_da_cantina")
+    for golpe in ({"atacante": tia}, {}):                            # mini-chefe encostando; projétil ou ataque de longe
+        heroi.invencivel = 0
+        vida = heroi.vida
+        assert jogo.ferir_jogador(5, **golpe)
+        assert heroi.vida < vida and lotacao.caronas == 2
+
+
+def test_encostao_algemado_pela_lotacao_ainda_soma_fe(jogo_limpo):
+    """Como no HoloCure: quem é algemado não dói, mas a Fé no Fusca conta o golpe."""
+    from jogo.jogador.habilidades import Lotacao
+    jogo = jogo_limpo(CaraDaCarona)
+    heroi = jogo.jogador
+    heroi.armas = []
+    fe = pegar(jogo, 2)                                              # pega a fé antes: mesmo assim ela vê o golpe por último
+    lotacao = pegar(jogo, 1)
+    lotacao.atualizar(Lotacao.INTERVALO, heroi, jogo)
+    jogo.rng.random = lambda: 0.0
+    bug = colocar(jogo, (30, 0), "pente_ram")
+    vida = heroi.vida
+    assert not jogo.ferir_jogador(10, atacante=bug)
+    assert heroi.vida == vida and lotacao.caronas == 1 and fe.fe == 1
 
 
 def test_fe_no_fusca_acelera_as_armas_junta_fe_e_salva_da_queda(jogo_limpo):

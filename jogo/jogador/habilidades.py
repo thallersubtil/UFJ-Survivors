@@ -571,16 +571,17 @@ class Buzina(Habilidade):
 
 
 class Lotacao(Habilidade):
-    """Kit da Subaru (Oozora Police): a cada 15 s entram 2 caronas no fusca (até 4/6/8). Quando um golpe vai
-    acertar o Cara da Carona, um carona desce: o golpe não entra e todo inimigo comum a 60 px cai na hora."""
+    """Kit da Subaru (Oozora Police): a cada 15 s entram 2 caronas no fusca (até 4/6/8). Quando um inimigo comum
+    encosta no Cara da Carona, um carona desce: o encostão não dói e todo inimigo comum a 60 px cai na hora.
+    Golpe de chefe, de mini-chefe e projétil passam (como no HoloCure, a algema não pega o que vem de longe)."""
     NOME = "Lotação"
     ICONE = "icones/carro_lotado.png"
     INTERVALO = 15.0
     POR_VEZ = 2
     MAXIMO = (4, 6, 8)
     RAIO = 60
-    DESCRICAO = "A cada 15 s entram 2 caronas (até 4). Quando um golpe vai te acertar, um carona desce: o golpe " \
-                "não entra e quem está colado em você cai na hora (chefes e mini-chefes não)."
+    DESCRICAO = "A cada 15 s entram 2 caronas (até 4). Quando um inimigo comum encosta em você, um carona desce: " \
+                "o encostão não dói e quem está colado em você cai na hora (chefes, mini-chefes e projéteis não)."
     MELHORIAS = ("Até 6 caronas.", "Até 8 caronas.")
 
     def __init__(self):
@@ -597,8 +598,8 @@ class Lotacao(Habilidade):
             self._espera = self.INTERVALO
             self.caronas = min(self.valor(self.MAXIMO), self.caronas + self.POR_VEZ)
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        if dano <= 0 or self.caronas <= 0:
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
+        if dano <= 0 or self.caronas <= 0 or atacante is None or not atacante.MORTE_INSTANTANEA:
             return dano
         self.caronas -= 1
         for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
@@ -614,8 +615,9 @@ class Lotacao(Habilidade):
 
 
 class FeNoFusca(Habilidade):
-    """Kit da Subaru (Sunny Optimism): armas mais rápidas; cada golpe levado pode somar fé (até 10). Quando a vida
-    zeraria, a fé toda vira 2% de vida e 0,5 s de invencibilidade por ponto."""
+    """Kit da Subaru (Sunny Optimism): armas mais rápidas; cada golpe levado pode somar fé (até 10), e o encostão
+    que a Lotação anulou também conta. Quando a vida zeraria, a fé toda vira 2% de vida e 0,5 s de invencibilidade
+    por ponto. Vê o golpe depois de todos (ORDEM_NO_GOLPE), com o dano que de fato entraria."""
     NOME = "Fé no Fusca"
     ICONE = "icones/carona_solidaria.png"
     PRESSA = (0.05, 0.10, 0.15)
@@ -631,11 +633,18 @@ class FeNoFusca(Habilidade):
         super().__init__()
         self.fe = 0
 
+    ORDEM_NO_GOLPE = 1
+
     def aplicar(self, jogador):
         jogador.mult_recarga /= 1 + self.valor(self.PRESSA)
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        if dano <= 0:
+    @staticmethod
+    def algemado(atacante):
+        """O golpe foi anulado porque a Lotação prendeu quem encostou (ele já caiu)."""
+        return atacante is not None and atacante.MORTE_INSTANTANEA and not atacante.esta_vivo
+
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
+        if dano <= 0 and not self.algemado(atacante):
             return dano
         if dano >= jogador.vida and self.fe > 0:
             jogador.vida = jogador.vida_maxima * self.VIDA_POR_FE * self.fe

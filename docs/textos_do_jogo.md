@@ -63,7 +63,7 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Vida: 65 | Velocidade: 195
 - Arma inicial (exclusiva): Fusca Azul
 - Habilidade: Buzina — A cada 10 s, uma buzinada em volta fere (até 4x mais forte colado) e atordoa 2 s quem está perto. | Buzinada 50% mais forte. | Buzinada com o dobro de dano.
-- Habilidade: Lotação — A cada 15 s entram 2 caronas (até 4). Quando um golpe vai te acertar, um carona desce: o golpe não entra e quem está colado em você cai na hora (chefes e mini-chefes não). | Até 6 caronas. | Até 8 caronas.
+- Habilidade: Lotação — A cada 15 s entram 2 caronas (até 4). Quando um inimigo comum encosta em você, um carona desce: o encostão não dói e quem está colado em você cai na hora (chefes, mini-chefes e projéteis não). | Até 6 caronas. | Até 8 caronas.
 - Habilidade: Fé no Fusca — Armas 5% mais rápidas. Cada golpe levado tem 20% de chance de somar fé (até 10); se a vida zerar, a fé toda vira 2% de vida e 0,5 s de invencibilidade por ponto. | Armas 10% mais rápidas e 25% de chance de fé. | Armas 15% mais rápidas e 30% de chance de fé.
 - Especial: Buzinaço — Por 4 s, você buzina sem parar na direção da mira: ondas sonoras que crescem, atravessam todo mundo e empurram.
 

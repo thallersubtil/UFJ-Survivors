@@ -38,8 +38,11 @@ class ReageAoJogo:
     def ao_eliminar(self, inimigo, jogador, jogo):
         """O aluno eliminou um inimigo."""
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        """Um golpe vai acertar o aluno. Devolve o dano que de fato entra (0 anula o golpe)."""
+    ORDEM_NO_GOLPE = 0     # quem tem número maior vê o golpe depois dos outros (a Fé no Fusca é a última rede)
+
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
+        """Um golpe vai acertar o aluno. Devolve o dano que de fato entra (0 anula o golpe). `atacante` é o
+        inimigo que encostou no aluno; golpes de longe (projéteis, ataques de chefe) chegam sem atacante."""
         return dano
 
     def ao_ser_curado(self, cura, jogador, jogo):

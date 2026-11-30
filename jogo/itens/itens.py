@@ -50,7 +50,7 @@ class MochilaPesada(Item):
     def aplicar(self, jogador):
         jogador.mult_velocidade -= self.LENTIDAO
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         if dano <= 0:
             return dano
         if jogo.rng.random() < jogador.chance(self.DEVOLVER_POR_NIVEL * self.nivel):
@@ -72,7 +72,7 @@ class FoneDeOuvido(Item):
     def aplicar(self, jogador):
         """Nada fixo: o efeito está em `ao_ser_atingido`."""
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         if dano <= 0 or jogo.rng.random() >= jogador.chance(self.CHANCE[self.nivel - 1]):
             return dano
         from jogo.efeitos import OndaDoGrito, TextoFlutuante
@@ -311,7 +311,7 @@ class AtestadoMedico(Item):
     def aplicar(self, jogador):
         """Nada fixo: o efeito está em `ao_ser_atingido`."""
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         if dano < jogador.vida:
             return dano
         from jogo.efeitos import OndaDoGrito, TextoFlutuante
@@ -337,7 +337,7 @@ class NoiteSemDormir(Item):
         jogador.mult_dano *= 1 + 0.075 * self.nivel
         jogador.mult_recarga *= 1 - 0.025 * self.nivel
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         return dano * self.DANO_RECEBIDO
 
 
@@ -372,7 +372,7 @@ class ParcelarNoCartao(Item):
     def aplicar(self, jogador):
         """Nada fixo: o efeito está nos golpes."""
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         if dano <= 0 or self.cobrando:
             return dano
         resto = dano * (1 - self.NA_HORA)
@@ -437,7 +437,7 @@ class MensalidadeDaAtletica(Item):
             return
         jogador.adicionar_bonus(BonusTemporario("mensalidade", "dano", 1 + 0.075 * self.nivel, 0.3))
 
-    def ao_ser_atingido(self, dano, jogador, jogo):
+    def ao_ser_atingido(self, dano, jogador, jogo, atacante=None):
         return dano * self.PROTECAO if jogo.placar.moedas > 0 else dano
 
 

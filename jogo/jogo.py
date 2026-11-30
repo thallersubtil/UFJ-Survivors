@@ -306,7 +306,8 @@ class Jogo:
         self.anunciar("67!", 2.0)
         Recursos.tocar("67", 0.9)
 
-    def ferir_jogador(self, dano):
+    def ferir_jogador(self, dano, atacante=None):
+        """Um golpe no aluno. `atacante` é o inimigo que encostou nele (contato); de longe, None."""
         if not self.jogador.pode_levar_dano:
             return False
         desvio = min(self.DESVIO_MAXIMO, self.jogador.chance(self.jogador.chance_desvio))
@@ -314,7 +315,7 @@ class Jogo:
             self.jogador.invencivel = self.FOLGA_DO_DESVIO
             self.adicionar(TextoFlutuante("DESVIOU!", self.jogador.posicao - (0, 30), Cor.CURA, 18))
             return False
-        dano = self.jogador.filtrar_dano(dano, self)      # itens e habilidades podem reduzir ou anular o golpe
+        dano = self.jogador.filtrar_dano(dano, self, atacante)   # itens e habilidades podem reduzir ou anular o golpe
         dano *= self.jogador.multiplicador("dano_recebido")   # especiais que protegem (o Stand do Otaku)
         if dano <= 0:
             self.jogador.invencivel = max(self.jogador.invencivel, self.FOLGA_DO_DESVIO)

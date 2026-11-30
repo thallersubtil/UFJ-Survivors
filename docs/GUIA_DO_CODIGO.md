@@ -78,7 +78,8 @@ Arma (abstrata: atualizar; nivel 1 a 4 com @property, o 4º é a forma suprema) 
    └─ SerpenteEstelar, MetralhadoraDePrompts, FakeNews, AulaExpositiva, Caramelo5G, CatapultaDoCerrado
       (herança múltipla: Colab + ArmaContinua; ajudantes em jogo/ajudantes/colabs_novas.py)
 
-ReageAoJogo (ganchos: atualizar, ao_acertar, ao_critico, ao_eliminar, ao_ser_atingido...)
+ReageAoJogo (ganchos: atualizar, ao_acertar, ao_critico, ao_eliminar, ao_ser_atingido(dano, ..., atacante)...;
+│             ORDEM_NO_GOLPE diz quem vê o golpe por último: a Fé no Fusca)
 ├─ Item (abstrata: aplicar)   18 itens passivos em jogo/itens/itens.py
 │     Energético, Marmita do RU, Mochila Pesada, Fone de Ouvido, Garrafa Térmica, Tênis de Corrida,
 │     Óculos de Grau, Cola, Convite da Atlética, Pendrive, Moeda da Sorte, Jogo de Cintura,

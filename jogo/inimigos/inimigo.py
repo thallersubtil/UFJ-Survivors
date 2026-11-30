@@ -180,7 +180,7 @@ class Inimigo(SerVivo, ABC):
 
     def tocar_jogador(self, jogo):
         if Colisao.circulos_colidem(self, jogo.jogador):
-            jogo.ferir_jogador(self.dano_de_contato)
+            jogo.ferir_jogador(self.dano_de_contato, atacante=self)
 
     @property
     def dano_de_contato(self):

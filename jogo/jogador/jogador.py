@@ -237,10 +237,11 @@ class Jogador(SerVivo, ABC):
         for reagente in self.reagentes:
             reagente.ao_eliminar(inimigo, self, jogo)
 
-    def filtrar_dano(self, dano, jogo):
-        """O dano de um golpe depois de cada item e habilidade dizer o seu (0: o golpe não entrou)."""
-        for reagente in self.reagentes:
-            dano = reagente.ao_ser_atingido(dano, self, jogo)
+    def filtrar_dano(self, dano, jogo, atacante=None):
+        """O dano de um golpe depois de cada item e habilidade dizer o seu (0: o golpe não entrou), na ordem de
+        `ORDEM_NO_GOLPE` (empates na ordem em que foram pegos)."""
+        for reagente in sorted(self.reagentes, key=lambda r: r.ORDEM_NO_GOLPE):
+            dano = reagente.ao_ser_atingido(dano, self, jogo, atacante)
         return dano
 
     def ao_subir_de_nivel(self, jogo):
