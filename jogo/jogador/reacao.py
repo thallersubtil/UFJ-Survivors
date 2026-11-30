@@ -42,6 +42,9 @@ class ReageAoJogo:
         """Um golpe vai acertar o aluno. Devolve o dano que de fato entra (0 anula o golpe)."""
         return dano
 
+    def ao_ser_curado(self, cura, jogador, jogo):
+        """O aluno foi curado de `cura` neste quadro (a regeneração contínua não conta)."""
+
     def ao_rolar(self, jogador, jogo):
         """O aluno começou um rolamento."""
 

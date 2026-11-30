@@ -509,3 +509,66 @@ class PatoDeBorrachaVoando(Ajudante):
         pygame.draw.circle(tela, (255, 215, 60), (x + lado * 7, y - 9), 8)
         pygame.draw.polygon(tela, (245, 120, 30), [(x + lado * 13, y - 10), (x + lado * 21, y - 7), (x + lado * 13, y - 5)])
         pygame.draw.circle(tela, (20, 20, 20), (x + lado * 9, y - 12), 2)
+
+
+class AlunoOuvinteCorrendo(Ajudante):
+    """O aluno ouvinte do Monitor (kit da Sora, o Ankimo): corre até o inimigo mais perto do Monitor e dá um
+    encontrão que o empurra para longe (às vezes o deixa parado). Junta as notas e moedas por onde passa; sem
+    inimigo, volta para perto do Monitor."""
+
+    ALTURA = 44
+    ALCANCE = 600
+    ESPERA_DO_ENCONTRAO = 0.5
+    EMPURRAO = 260
+    ALCANCE_DA_COLETA = 60
+    PERTO_DO_MONITOR = 70
+
+    def __init__(self, aluno):
+        super().__init__(aluno.posicao + (-50, 20), 16)
+        self.aluno = aluno
+        self.dano = 13
+        self.fator_de_velocidade = 1.5
+        self.chance_de_prender = 0.2
+        self.preso = 3.0
+        self.tempo = 0.0
+        self._espera = 0.0
+        self.olhando_esquerda = False
+        animacoes = Recursos.animacoes("aluno_ouvinte")
+        self.animador = Animador(animacoes) if animacoes else None
+
+    def atualizar(self, dt, jogo):
+        self.tempo += dt
+        self._espera = max(0.0, self._espera - dt)
+        if self.animador is not None:
+            self.animador.atualizar(dt)
+        alvo = jogo.inimigo_mais_proximo(self.aluno.posicao, self.ALCANCE)
+        destino = alvo.posicao if alvo is not None else self.aluno.posicao
+        falta = destino - self.posicao
+        perto = self.raio + (alvo.raio if alvo is not None else self.PERTO_DO_MONITOR)
+        if falta.length() > perto:
+            passo = self.aluno.velocidade * self.fator_de_velocidade * dt
+            self.posicao += falta.normalize() * min(passo, falta.length() - perto + 1)
+            if abs(falta.x) > 2:
+                self.olhando_esquerda = falta.x < 0
+        elif alvo is not None and self._espera <= 0:
+            self.encontrao(alvo, jogo)
+        limite = self.ALCANCE_DA_COLETA ** 2
+        for coletavel in jogo.grupos["coletavel"]:
+            if coletavel.posicao.distance_squared_to(self.posicao) <= limite:
+                coletavel.puxar_pelo_ajudante()
+
+    def encontrao(self, alvo, jogo):
+        self._espera = self.ESPERA_DO_ENCONTRAO
+        jogo.causar_dano(alvo, self.dano * self.aluno.multiplicador_dano)
+        alvo.empurrar(alvo.posicao - self.posicao, self.EMPURRAO)
+        if jogo.rng.random() < self.aluno.chance(self.chance_de_prender):
+            alvo.travar(self.preso)
+
+    def desenhar(self, tela, camera):
+        if self.animador is not None:                # a arte olha para a direita
+            desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda)
+            return
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (40, 20, 20), (round(c.x), round(c.y) - 14), 9)
+        pygame.draw.circle(tela, (240, 200, 170), (round(c.x), round(c.y) - 14), 7)
+        pygame.draw.rect(tela, (225, 50, 60), (round(c.x) - 8, round(c.y) - 6, 16, 18), border_radius=4)

@@ -1,13 +1,12 @@
 """Classes Monitor, Gamer, Calouro e Cara da Carona, com armas, habilidades e especiais."""
 import pygame
-import pytest
 
 from jogo.ajudantes.ajudantes import FuscaVeiculo, QuadroBrancoNoChao
 from jogo.armas.apostila import Apostila
 from jogo.armas.controle import Controle
 from jogo.armas.fusca import FuscaAzul
 from jogo.armas.quadro_branco import QuadroBranco
-from jogo.coletaveis.coletaveis import Moeda, Nota
+from jogo.coletaveis.coletaveis import Moeda
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, CaraDaCarona, Calouro, Gamer, Monitor, Programador
 from jogo.projeteis.projeteis import ControleRicochete
@@ -32,7 +31,7 @@ def test_sete_classes_com_arma_inicial_certa():
 
 
 def test_habilidades_de_atributo_melhoram_com_a_carta():
-    for classe, atributo in ((Monitor, "regeneracao"), (Calouro, "mult_experiencia")):
+    for classe, atributo in ((Calouro, "mult_experiencia"),):
         heroi = classe((0, 0))
         antes = getattr(heroi, atributo)
         heroi.adicionar_habilidade(heroi.habilidades_da_classe[0])
@@ -41,18 +40,6 @@ def test_habilidades_de_atributo_melhoram_com_a_carta():
     gamer.adicionar_habilidade(gamer.habilidades_da_classe[0])
     assert gamer.mult_rolamento < 1
     assert Calouro.VIDA <= Programador.VIDA + 10  # começa entre os frágeis (o Programador é o mais frágil)
-
-
-def test_revisao_para_prova_puxa_notas_e_cura(jogo_limpo):
-    jogo = jogo_limpo(Monitor)
-    heroi = jogo.jogador
-    nota = Nota(heroi.posicao + (900, 0), 1)
-    jogo.adicionar(nota)
-    jogo._incorporar_novas()
-    heroi.vida = heroi.vida_maxima / 2
-    assert heroi.usar_especial(jogo)
-    assert nota.atraido
-    assert heroi.vida == pytest.approx(heroi.vida_maxima * min(1.0, 0.5 + heroi.especial.CURA))
 
 
 def test_tela_azul_e_o_especial_do_gamer(jogo_limpo):

@@ -30,6 +30,8 @@ class Projetil(Entidade, ABC):
         self.tempo += dt
         self.animador.atualizar(dt)
         if self.tempo >= self.DURACAO or not jogo.arena.collidepoint(self.posicao):
+            if self.tempo >= self.DURACAO:
+                self.ao_acabar(jogo)
             self.remover()
             return
         self.mover(dt)
@@ -37,6 +39,9 @@ class Projetil(Entidade, ABC):
 
     def mover(self, dt):
         self.posicao += self.velocidade * dt
+
+    def ao_acabar(self, jogo):
+        """Gancho: o tempo do projétil acabou (o visto supremo da Caneta estoura aqui)."""
 
     @abstractmethod
     def verificar_colisao(self, jogo):
@@ -78,6 +83,29 @@ class ProjetilDoHeroi(Projetil):
 
     def ao_acertar(self, inimigo, jogo):
         """Gancho para projéteis com efeito extra ao acertar."""
+
+
+class ProjetilQueAtravessa(ProjetilDoHeroi):
+    """Projétil que atravessa todo mundo; o mesmo inimigo só leva de novo depois de INTERVALO_POR_INIMIGO
+    segundos (o dado do Mestre, o visto da Caneta)."""
+
+    INTERVALO_POR_INIMIGO = 1 / 6
+
+    def __init__(self, posicao, velocidade, dano, raio=10):
+        super().__init__(posicao, velocidade, dano, perfuracao=10 ** 6, raio=raio)
+        self._ultimo_golpe = {}               # inimigo -> quando levou o último golpe deste projétil
+
+    def verificar_colisao(self, jogo):
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
+            quando = self._ultimo_golpe.get(inimigo)
+            if quando is not None and self.tempo - quando < self.INTERVALO_POR_INIMIGO:
+                continue
+            self._ultimo_golpe[inimigo] = self.tempo
+            self.ao_ferir(inimigo, jogo)
+
+    def ao_ferir(self, inimigo, jogo):
+        """Fere o inimigo; quem herda acrescenta o que acontece depois (quicar, faísca)."""
+        self.ferir(inimigo, jogo)
 
 
 class ProjetilDivisivel(ProjetilDoHeroi):

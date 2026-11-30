@@ -1,17 +1,13 @@
-"""O que as armas do semestre põem na arena: o dado jogado, o arco da régua, as teclas da rajada do teclado, as estocadas da caneta, o
+"""O que as armas do semestre põem na arena: o dado jogado, o arco da régua, as teclas da rajada do teclado, o visto da caneta, o
 lightstick que vai e volta, os alfinetes do mapa e os elos da corrente do WhatsApp. Desenhados por código até a
 arte própria ser aprovada."""
-import math
-
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
-from jogo.formas_supremas import AreaQueFere
-from jogo.nucleo.colisao import Colisao
+from jogo.efeitos import Efeito, FaiscaDaCaneta, FaiscaDoDado, FaiscaDoTeclado, TextoFlutuante
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
-from jogo.projeteis.projeteis import ProjetilDoHeroi
+from jogo.projeteis.projeteis import ProjetilDoHeroi, ProjetilQueAtravessa
 
 
 def mostrar(jogo, texto, posicao, cor, tamanho=18):
@@ -24,7 +20,7 @@ def camada_transparente(tela):
 
 # ------------------------------------------------------------------ Dado de 20 Lados
 
-class DadoArremessado(ProjetilDoHeroi):
+class DadoArremessado(ProjetilQueAtravessa):
     """Um d20 voando, com o número que saiu. Atravessa todo mundo (cada inimigo leva de novo só depois de um
     instante) e, a cada acerto, quica para outro lado, até 3 vezes."""
 
@@ -34,26 +30,20 @@ class DadoArremessado(ProjetilDoHeroi):
     QUIQUES = 3
 
     def __init__(self, posicao, velocidade, dano, numero, raio=14, empurra=False, ao_acertar_inimigo=None):
-        super().__init__(posicao, velocidade, dano, perfuracao=10 ** 6, raio=raio)
+        super().__init__(posicao, velocidade, dano, raio)
         self.numero = numero
         self.empurra = empurra
         self.ao_acertar_inimigo = ao_acertar_inimigo
         self.quiques = 0
-        self._ultimo_golpe = {}               # inimigo -> quando levou o último golpe deste dado
 
-    def verificar_colisao(self, jogo):
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            quando = self._ultimo_golpe.get(inimigo)
-            if quando is not None and self.tempo - quando < self.INTERVALO_POR_INIMIGO:
-                continue
-            self._ultimo_golpe[inimigo] = self.tempo
-            self.ferir(inimigo, jogo, empurrar=self.empurra)
-            jogo.adicionar(FaiscaDoDado(inimigo.posicao))
-            if self.ao_acertar_inimigo is not None:
-                self.ao_acertar_inimigo(inimigo, jogo)
-            if self.quiques < self.QUIQUES:
-                self.quiques += 1
-                self.velocidade = self.velocidade.rotate(jogo.rng.uniform(100, 260))
+    def ao_ferir(self, inimigo, jogo):
+        self.ferir(inimigo, jogo, empurrar=self.empurra)
+        jogo.adicionar(FaiscaDoDado(inimigo.posicao))
+        if self.ao_acertar_inimigo is not None:
+            self.ao_acertar_inimigo(inimigo, jogo)
+        if self.quiques < self.QUIQUES:
+            self.quiques += 1
+            self.velocidade = self.velocidade.rotate(jogo.rng.uniform(100, 260))
 
     def desenhar(self, tela, camera):
         animacao = Recursos.animacoes("dado_mestre").get("girar")
@@ -205,83 +195,76 @@ class TeclaDaRajada(ProjetilDoHeroi):
 
 # ------------------------------------------------------------------ Caneta de Correção
 
-class EstocadaDaCaneta(Ajudante):
-    """Estocadas rápidas da caneta na direção da mira. Quem leva pode ficar marcado com um X; a última estocada da
-    série pode deixar algo no chão (`rastro`, uma função que recebe a ponta e devolve a entidade)."""
+class VistoGirando(ProjetilQueAtravessa):
+    """O visto vermelho da Caneta de Correção (kit da Sora, Bright Star): gira, avança atravessando todo mundo e
+    empurra um pouco; o mesmo inimigo leva de novo a cada 10 quadros. No nível máximo, estoura no fim."""
 
-    camada = 3
-    INTERVALO = 0.07
-    LARGURA = 18
-    COR = (200, 40, 40)
+    INTERVALO_POR_INIMIGO = 10 / 60
+    EMPURRAO = 40
 
-    def __init__(self, dono, direcao, alcance, dano, estocadas, marca=None, rastro=None):
-        super().__init__(dono.posicao, alcance)
-        self.dono = dono
-        self.direcao = pygame.Vector2(direcao)
-        self.alcance = alcance
-        self.dano = dano
-        self.restantes = estocadas
-        self.marca = marca                # (duração, dano extra) do X, ou None
-        self.rastro = rastro
-        self.tempo = 0.0
-        self._espera = 0.0
+    def __init__(self, posicao, velocidade, dano, raio, duracao, estouro=None, ao_acertar_inimigo=None):
+        super().__init__(posicao, velocidade, dano, raio)
+        self.DURACAO = duracao
+        self.estouro = estouro                # (dano, raio) do estouro no fim, ou None
+        self.ao_acertar_inimigo = ao_acertar_inimigo
 
-    def esta_visivel(self, camera):
-        return True
+    def ao_ferir(self, inimigo, jogo):
+        self.ferir(inimigo, jogo, empurrar=False)
+        inimigo.empurrar(self.velocidade, self.EMPURRAO)
+        jogo.adicionar(FaiscaDaCaneta(inimigo.posicao))
+        if self.ao_acertar_inimigo is not None:
+            self.ao_acertar_inimigo(inimigo, jogo)
 
-    @property
-    def base(self):
-        """A caneta sai um pouco à frente do aluno, não colada nele."""
-        return self.dono.posicao + self.direcao * AVANCO_DO_GOLPE
-
-    @property
-    def ponta(self):
-        return self.base + self.direcao * self.alcance
-
-    def atualizar(self, dt, jogo):
-        self.tempo += dt
-        self._espera -= dt
-        if self._espera > 0:
-            return
-        if self.restantes <= 0:
-            self.remover()
-            return
-        self.restantes -= 1
-        self._espera = self.INTERVALO
-        for inimigo in jogo.inimigos_proximos(self.dono.posicao, self.alcance + AVANCO_DO_GOLPE):
-            if Colisao.segmento_acerta_circulo(self.base, self.ponta, self.LARGURA, inimigo.posicao,
-                                               inimigo.raio):
-                jogo.causar_dano(inimigo, self.dano, self.direcao)
-                if self.marca is not None and inimigo.ativo:
-                    inimigo.marcar_com_x(*self.marca)
-        if self.rastro is not None and self.restantes == 0:     # só a última estocada da série deixa rastro
-            entidade = self.rastro(pygame.Vector2(self.ponta))
-            entidade.aura = self.aura
-            jogo.adicionar(entidade)
+    def ao_acabar(self, jogo):
+        if self.estouro is not None:
+            dano, raio = self.estouro
+            jogo.adicionar(EstouroDoVisto(self.posicao, dano, raio))
 
     def desenhar(self, tela, camera):
-        inicio = camera.para_tela(self.base)
-        avanco = 0.6 + 0.4 * abs(math.sin(self.tempo * 40))   # a caneta vai e volta
-        fim = camera.para_tela(self.base + self.direcao * self.alcance * avanco)
-        pygame.draw.line(tela, self.COR, inicio, fim, 7)
-        pygame.draw.line(tela, self.aura or (240, 230, 230), inicio, fim, 2)
-
-
-class XDeCorrecao(AreaQueFere):
-    """Correção em Massa: um X vermelho gigante riscado no chão, que fere quem está nele."""
-
-    camada = 0
-
-    def desenhar(self, tela, camera):
-        centro = camera.para_tela(self.posicao)
-        alfa = round(200 * self.alfa_do_fim / 255)
-        sup = pygame.Surface((self.raio * 2, self.raio * 2), pygame.SRCALPHA)
-        cor = (*(self.aura or (220, 40, 40)), alfa)
+        animacao = Recursos.animacoes("visto_monitor").get("girar")
+        if animacao is not None:
+            imagem = animacao.quadros[0]
+            imagem = Recursos.na_altura(imagem, round(self.raio * 1.8))
+            desenhar_sprite(tela, camera, imagem, self.posicao, angulo=-self.tempo * 720, sombra=False, aura=self.aura)
+            return
+        c = camera.para_tela(self.posicao)
+        rumo = pygame.Vector2(1, 0).rotate(self.tempo * 720)
+        lado = rumo.rotate(90)
         r = self.raio
-        largura = max(6, r // 4)
-        pygame.draw.line(sup, cor, (r * 0.25, r * 0.25), (r * 1.75, r * 1.75), largura)
-        pygame.draw.line(sup, cor, (r * 1.75, r * 0.25), (r * 0.25, r * 1.75), largura)
-        tela.blit(sup, sup.get_rect(center=(round(centro.x), round(centro.y))))
+        pontos = [c - rumo * r * 0.6 + lado * r * 0.1, c - lado * r * 0.5, c + rumo * r + lado * r * 0.6]
+        pygame.draw.lines(tela, (40, 0, 0), False, pontos, 9)
+        pygame.draw.lines(tela, (225, 50, 60), False, pontos, 5)
+
+
+class EstouroDoVisto(Efeito):
+    """O fim do visto supremo: um estouro vermelho que fere uma vez quem está em volta."""
+
+    PASTA_SPRITE = "estouro_do_visto"
+    camada = 3
+    DURACAO = 0.3
+
+    def __init__(self, posicao, dano, raio):
+        super().__init__(pygame.Vector2(posicao), self.DURACAO, raio)
+        self.dano = dano
+        self._feriu = False
+
+    def ao_atualizar(self, dt, jogo):
+        if self._feriu:
+            return
+        self._feriu = True
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
+            jogo.causar_dano(inimigo, self.dano, inimigo.posicao - self.posicao)
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get("explodir")
+        c = camera.para_tela(self.posicao)
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = Recursos.na_altura(quadros[min(len(quadros) - 1, int(self.fracao * len(quadros)))], self.raio * 2)
+            tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
+            return
+        raio = max(4, round(self.raio * (0.4 + 0.6 * self.fracao)))
+        pygame.draw.circle(tela, (225, 50, 60), (round(c.x), round(c.y)), raio, 4)
 
 
 # ------------------------------------------------------------------ Lightstick

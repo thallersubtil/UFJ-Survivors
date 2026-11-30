@@ -53,13 +53,27 @@ KITS = {
         ("selo_e_aura_6q.png", (0, 1, 2), "selo_imobilizar", "girar", 80, "base"),
         ("selo_e_aura_6q.png", (3, 4, 5), "aura_rodada_extra", "girar", 150, "centro"),
     ),
+    "monitor": (
+        ("visto_e_faisca_6q.png", (0,), "visto_monitor", "girar", 48),
+        ("visto_e_faisca_6q.png", (1, 2), "estouro_do_visto", "explodir", 120, "centro"),
+        ("visto_e_faisca_6q.png", (3, 4, 5), "faisca_monitor", "explodir", 56),
+        ("ouvinte_e_onda_6q.png", (0, 1, 2), "aluno_ouvinte", "correr", 46, "base"),
+        ("ouvinte_e_onda_6q.png", (3, 4, 5), "onda_do_plantao", "explodir", 120, "centro"),
+    ),
 }
+
+# Folhas em faixa (uma linha só), cortadas nas colunas dadas em pixels da folha: (classe, folha, cortes, pasta,
+# animação, altura). As asas da Revisão vieram em três pares lado a lado, sem a grade de 3 x 2.
+FAIXAS = (
+    ("monitor", "asas_3q.png", (610, 1276), "asas_da_revisao", "bater", 260),
+)
 
 # classe: (arte do pop-up do especial, altura em pixels de tela). Vai para assets/especiais/<classe>.png.
 POPUPS = {
     "otaku": ("especial_popup_chuuni.png", 230),
     "programador": ("especial_popup_chuuni.png", 230),
     "mestre_de_rpg": ("especial_popup_chuuni.png", 230),
+    "monitor": ("especial_popup_chuuni.png", 230),
 }
 
 # classe: {ícone: folha}. Vai para assets/icones/<ícone>.png (64 x 64, como os outros).
@@ -90,6 +104,15 @@ def montar(classe):
         quadros = [partes[i] for i in usados]
         if modo:
             quadros = alinhar(quadros, modo[0])
+        quadros = mesma_caixa(quadros, altura)
+        publicar(pasta, animacao, gravar_tira(quadros, PREPARACAO / pasta, animacao))
+    for dono, folha, cortes, pasta, animacao, altura in FAIXAS:
+        if dono != classe:
+            continue
+        imagem = Image.open(BRUTO / classe / folha).convert("RGBA")
+        bordas = (0, *cortes, imagem.width)
+        quadros = alinhar([imagem.crop((bordas[i], 0, bordas[i + 1], imagem.height)) for i in range(len(bordas) - 1)],
+                          "centro")
         quadros = mesma_caixa(quadros, altura)
         publicar(pasta, animacao, gravar_tira(quadros, PREPARACAO / pasta, animacao))
     if classe in POPUPS:

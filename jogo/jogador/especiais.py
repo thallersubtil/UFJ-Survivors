@@ -4,6 +4,7 @@ import pygame
 
 from jogo.config import Cor
 from jogo.efeitos import AuraDaRodadaExtra, ClaraoDoCodigo, Efeito, FaiscaDeImpacto, TextoFlutuante
+from jogo.armas.arma import ArmaDeDisparo
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.especial import Especial
 from jogo.jogador.garrafa_de_cafe import GarrafaDeCafe
@@ -28,6 +29,8 @@ class RodadaExtra(Especial):
 
     def ativar(self, dono, jogo):
         dono.adicionar_bonus(BonusTemporario("rodada_extra", "recarga", self.PRESSA, self.DURACAO))
+        for arma in dono.armas:                   # e a rodada começa agora: quem estava esperando ataca já
+            arma.apressar(ArmaDeDisparo.ESPERA_MINIMA)
         jogo.adicionar(AuraDaRodadaExtra(dono, self.DURACAO))
         gritar(jogo, dono, "RODADA EXTRA!", (200, 150, 255))
         Recursos.tocar("especial", 0.6)
@@ -142,41 +145,75 @@ class TelaAzul(Especial):
         Recursos.tocar("especial", 0.6)
 
 
-class ZonaDeRevisao(Efeito):
-    """O círculo da Revisão para Prova: quem fica dentro não leva dano."""
+class AsasDaRevisao(Efeito):
+    """As asas de folhas de caderno da Revisão para Prova: ferem quem está em volta do Monitor, cada inimigo uma vez
+    por segundo, e cada golpe tem 50% de chance de curar 10% do dano."""
 
-    camada = 0
-    RAIO = 170
+    PASTA_SPRITE = "asas_da_revisao"
+    camada = 1
+    RAIO = 120                    # área 3
+    INTERVALO_POR_INIMIGO = 1.0   # 60 quadros
+    CHANCE_DE_CURA = 0.50
+    CURA = 0.10                   # do dano do golpe
 
-    def __init__(self, posicao, duracao):
-        super().__init__(posicao, duracao, self.RAIO)
+    def __init__(self, dono, dano, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao, self.RAIO)
+        self.dono = dono
+        self.dano = dano
+        self._feridos = {}
+
+    def esta_visivel(self, camera):
+        return True
 
     def ao_atualizar(self, dt, jogo):
-        if jogo.jogador.posicao.distance_to(self.posicao) <= self.RAIO:
-            jogo.jogador.invencivel = max(jogo.jogador.invencivel, 0.1)
+        self.posicao = pygame.Vector2(self.dono.posicao)
+        for inimigo in list(self._feridos):
+            self._feridos[inimigo] -= dt
+            if self._feridos[inimigo] <= 0:
+                del self._feridos[inimigo]
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.RAIO):
+            if inimigo in self._feridos:
+                continue
+            self._feridos[inimigo] = self.INTERVALO_POR_INIMIGO
+            jogo.causar_dano(inimigo, self.dano, inimigo.posicao - self.posicao)
+            if jogo.rng.random() < self.CHANCE_DE_CURA:
+                self.dono.curar(self.dano * self.CURA)
 
     def desenhar(self, tela, camera):
-        centro = camera.para_tela(self.posicao)
-        pulso = 0.5 + 0.5 * math.sin(self.tempo * 5)
+        alfa = round(230 * min(1.0, self.tempo / 0.25, (self.duracao - self.tempo) / 0.4))
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get("bater")
+        c = camera.para_tela(self.posicao + (0, -20))
+        if animacao is not None:
+            quadros = animacao.quadros
+            imagem = quadros[int(self.tempo * 8) % len(quadros)]
+            largura = self.RAIO * 2                       # as asas cobrem a área que ferem
+            imagem = pygame.transform.smoothscale(imagem, (largura, round(largura * imagem.get_height() / imagem.get_width())))
+            imagem.set_alpha(max(0, alfa))
+            tela.blit(imagem, imagem.get_rect(center=(round(c.x), round(c.y))))
+            return
         sup = pygame.Surface((self.RAIO * 2, self.RAIO * 2), pygame.SRCALPHA)
-        pygame.draw.circle(sup, (255, 230, 120, round(40 + 30 * pulso)), (self.RAIO, self.RAIO), self.RAIO)
-        pygame.draw.circle(sup, (255, 230, 120, 200), (self.RAIO, self.RAIO), self.RAIO, 3)
-        tela.blit(sup, sup.get_rect(center=(round(centro.x), round(centro.y))))
+        pygame.draw.circle(sup, (255, 240, 240, max(0, alfa) // 5), (self.RAIO, self.RAIO), self.RAIO)
+        pygame.draw.circle(sup, (225, 50, 60, max(0, alfa)), (self.RAIO, self.RAIO), self.RAIO, 3)
+        tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
 
 
 class RevisaoParaProva(Especial):
+    """Kit da Sora (Idol Dream): por 10 s, o Monitor bate e se cura 50% mais, e asas de folhas de caderno ferem quem
+    chega perto, às vezes devolvendo um pouco de vida."""
     NOME = "Revisão para Prova"
-    DESCRICAO = "Puxa todas as notas do campus, recupera 50% da vida e abre por 12 s uma zona onde nada te fere."
+    DESCRICAO = "Por 10 s, você bate e se cura 50% mais, e asas de folhas de caderno ferem quem chega perto e às " \
+                "vezes te curam."
     ICONE = "icones/caderno.png"
-    RECARGA = 40.0
-    CURA = 0.50
-    DURACAO_DA_ZONA = 12.0
+    RECARGA = 70.0
+    DURACAO = 10.0
+    REFORCO = 1.5
+    DANO_DAS_ASAS = 18            # 70% (1% = 0,25, como a caneta)
 
     def ativar(self, dono, jogo):
-        jogo.puxar_experiencia()
-        dono.curar(dono.vida_maxima * self.CURA)
-        jogo.adicionar(ZonaDeRevisao(dono.posicao, self.DURACAO_DA_ZONA))
-        gritar(jogo, dono, "REVISÃO!")
+        dono.adicionar_bonus(BonusTemporario("revisao", "dano", self.REFORCO, self.DURACAO))
+        dono.adicionar_bonus(BonusTemporario("revisao_cura", "cura", self.REFORCO, self.DURACAO))
+        jogo.adicionar(AsasDaRevisao(dono, self.DANO_DAS_ASAS * dono.multiplicador_dano * self.reforco, self.DURACAO))
+        gritar(jogo, dono, "REVISÃO!", (255, 120, 130))
         Recursos.tocar("especial", 0.6)
 
 

@@ -8,7 +8,6 @@ from jogo.ajudantes.ajudantes import Veterano
 from jogo.coletaveis.coletaveis import Nota
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, Calouro, CaraDaCarona, Gamer, MestreDeRPG, Monitor, Otaku, Programador
-from jogo.jogador.especiais import ZonaDeRevisao
 from jogo.jogador.habilidade import Habilidade
 from jogo.jogador.especiais import RodadaExtra
 from jogo.jogador.habilidades import HABILIDADES, CodigoOtimizado, ImobilizarPessoa, OMestreManda
@@ -315,11 +314,21 @@ def test_rodada_extra_faz_as_armas_atacarem_quase_sem_parar(jogo_limpo):
     assert heroi.multiplicador("recarga") == 1
 
 
+def test_rodada_extra_dispara_na_hora_quem_estava_no_meio_da_recarga(jogo_limpo):
+    from jogo.armas.arma import ArmaDeDisparo
+    jogo = jogo_limpo(MestreDeRPG)
+    heroi = jogo.jogador
+    dado = heroi.armas[0]
+    dado.espera = 1.0                                   # faltava 1 s para o próximo dado
+    assert heroi.usar_especial(jogo)
+    assert dado.espera <= ArmaDeDisparo.ESPERA_MINIMA
+
+
 # ---------------------------------------------------------------- Monitor
 
 def test_gabarito_marca_e_o_marcado_leva_mais_dano(jogo_limpo):
     jogo = jogo_limpo(Monitor)
-    pegar(jogo, 1)
+    pegar(jogo, 2)
     jogo.rng.random = lambda: 0.0                       # sempre marca, nunca crítico
     alvo = colocar(jogo, (300, 0), "pente_ram", escala=100)
     jogo.causar_dano(alvo, 10)
@@ -330,27 +339,76 @@ def test_gabarito_marca_e_o_marcado_leva_mais_dano(jogo_limpo):
     assert vida - alvo.vida == pytest.approx(125)
 
 
-def test_horario_de_atendimento_parado_atrasa_e_cura(jogo_limpo):
+def test_gabarito_marca_no_maximo_13(jogo_limpo):
+    from jogo.jogador.habilidades import Gabarito
     jogo = jogo_limpo(Monitor)
     jogo.jogador.armas = []
-    jogo.jogador.imortal = True                         # só a cura do atendimento mexe na vida
-    pegar(jogo, 2)
-    heroi = jogo.jogador
-    heroi.vida = heroi.vida_maxima / 2
-    alvo = colocar(jogo, (150, 0), "calculadora")
-    rodar(jogo, 3.2)
-    assert alvo.lento > 0 and alvo.fator_lento == pytest.approx(0.8)
-    assert heroi.vida > heroi.vida_maxima / 2
+    gabarito = pegar(jogo, 2)
+    jogo.rng.random = lambda: 0.0
+    bugs = [colocar(jogo, (300 + 30 * i, 0), escala=50) for i in range(15)]
+    for bug in bugs:
+        gabarito.ao_acertar(bug, jogo.jogador, jogo)
+    assert sum(b.marcado for b in bugs) == Gabarito.MAXIMO_DE_MARCADOS
 
 
-def test_revisao_para_prova_abre_a_zona_que_protege(jogo_limpo):
+def test_aluno_ouvinte_corre_ate_o_inimigo_e_empurra(jogo_limpo):
+    from jogo.ajudantes.ajudantes import AlunoOuvinteCorrendo
     jogo = jogo_limpo(Monitor)
     heroi = jogo.jogador
-    heroi.usar_especial(jogo)
-    jogo._incorporar_novas()
-    assert any(isinstance(e, ZonaDeRevisao) for e in jogo.entidades)
+    heroi.armas = []
+    heroi.imortal = True
+    pegar(jogo, 0)
+    jogo.rng.random = lambda: 0.0                       # o encontrão sempre prende
+    alvo = colocar(jogo, (250, 0), "pente_ram", escala=50)
     rodar(jogo, 0.1)
-    assert not heroi.pode_levar_dano
+    ouvinte = next(e for e in jogo.entidades if isinstance(e, AlunoOuvinteCorrendo))
+    rodar(jogo, 1.5)
+    assert alvo.vida < alvo.vida_maxima and alvo.travado > 0
+    assert ouvinte.posicao.distance_to(heroi.posicao) > 100       # foi até lá
+
+
+def test_plantao_de_duvidas_fere_em_volta_quando_o_monitor_se_cura(jogo_limpo):
+    jogo = jogo_limpo(Monitor)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    plantao = pegar(jogo, 1)
+    perto, longe = colocar(jogo, (60, 0), escala=50), colocar(jogo, (300, 0), escala=50)
+    for bug in (perto, longe):
+        bug.travar(30)
+    heroi.regeneracao = 5                               # regeneração contínua não dispara
+    rodar(jogo, 1)
+    assert perto.vida == perto.vida_maxima
+    heroi.regeneracao = 0
+    heroi.vida = 10
+    heroi.curar(20)
+    rodar(jogo, 0.1)
+    assert perto.vida < perto.vida_maxima and longe.vida == longe.vida_maxima
+    perdeu = perto.vida_maxima - perto.vida
+    assert perdeu >= (plantao.DANO[0] + plantao.DANO_POR_VIDA * 20) * 0.9 - 1
+
+
+def test_revisao_para_prova_reforca_e_as_asas_ferem_e_curam(jogo_limpo):
+    from jogo.jogador.especiais import AsasDaRevisao, RevisaoParaProva
+    jogo = jogo_limpo(Monitor)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    jogo.rng.random = lambda: 0.0                       # toda asa cura
+    perto = colocar(jogo, (80, 0), "pente_ram", escala=50)
+    perto.travar(30)
+    heroi.vida = 10
+    assert heroi.usar_especial(jogo)
+    assert heroi.multiplicador("dano") == pytest.approx(RevisaoParaProva.REFORCO)
+    assert heroi.multiplicador("cura") == pytest.approx(RevisaoParaProva.REFORCO)
+    rodar(jogo, 0.1)
+    assert any(isinstance(e, AsasDaRevisao) for e in jogo.entidades)
+    assert perto.vida < perto.vida_maxima and heroi.vida > 10
+    vida = perto.vida
+    rodar(jogo, 0.5)
+    assert perto.vida == vida                           # a mesma asa só volta a ferir depois de 1 s
+    rodar(jogo, 0.6)
+    assert perto.vida < vida
 
 
 # ---------------------------------------------------------------- Gamer
@@ -454,7 +512,7 @@ def test_itens_e_habilidades_reagem_pelos_mesmos_ganchos(jogo_limpo):
 def test_gabarito_marca_tambem_mini_chefe(jogo_limpo):
     """MiniChefe tem o próprio `marcar` (efeitos na tela): o X da caneta não pode colidir com ele."""
     jogo = jogo_limpo(Monitor)
-    pegar(jogo, 1)
+    pegar(jogo, 2)
     jogo.rng.random = lambda: 0.0
     tia = colocar(jogo, (300, 0), "tia_da_cantina")
     jogo.causar_dano(tia, 10)

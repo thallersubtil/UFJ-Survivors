@@ -32,13 +32,13 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Especial: Rodada Extra — O Mestre se dá uma rodada extra: por 5 s, todas as armas atacam sem esperar a recarga.
 
 ### Monitor
-- Descrição: Paciente. Marca os erros com um X e se cuida sozinho.
+- Descrição: Paciente. Corrige com vistos que giram e se cura castigando quem chega perto.
 - Vida: 60 | Velocidade: 200
 - Arma inicial (exclusiva): Caneta de Correção
-- Habilidade: Plantão de Dúvidas — Recupera 0,4 de vida por segundo e puxa as notas 20% mais de longe. | 0,8 de vida por segundo; notas 40% mais de longe. | 1,2 por segundo; notas 60% mais de longe.
-- Habilidade: Gabarito — 10% de chance de marcar o inimigo com um X: ele leva 25% a mais de dano e pode curar ao morrer. | 15% de chance; o marcado leva 33% a mais. | 20% de chance; o marcado leva 50% a mais.
-- Habilidade: Horário de Atendimento — Parado por 1 s: os inimigos em volta ficam 20% mais lentos e você cura 2% da vida a cada 2 s. | 30% mais lentos; cura 3%. | 40% mais lentos; cura 4%.
-- Especial: Revisão para Prova — Puxa todas as notas do campus, recupera 50% da vida e abre por 12 s uma zona onde nada te fere.
+- Habilidade: Aluno Ouvinte — Um aluno ouvinte corre até o inimigo mais perto e o empurra para longe (20% de chance de deixá-lo parado 3 s); no caminho, junta notas e moedas. | Mais rápido e mais forte; 25% de chance de prender. | Ainda mais rápido e forte; 30% de chance de prender.
+- Habilidade: Plantão de Dúvidas — Toda vez que você se cura, os inimigos a até 100 px levam dano, mais forte quanto maior a cura. | Alcance de 125 px; mais dano. | Alcance de 150 px; ainda mais dano.
+- Habilidade: Gabarito — 10% de chance de marcar o inimigo com um X (até 13 de cada vez): ele leva 25% a mais de dano e, ao morrer, tem 20% de chance de te curar 2 de vida. | 15% de chance; o marcado leva 33% a mais e cura 3. | 20% de chance; o marcado leva 50% a mais e cura 4.
+- Especial: Revisão para Prova — Por 10 s, você bate e se cura 50% mais, e asas de folhas de caderno ferem quem chega perto e às vezes te curam.
 
 ### Gamer
 - Descrição: Rápido e frágil. Vive rolando e trava o jogo dos inimigos.
@@ -88,10 +88,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: ROLAGEM CRÍTICA: três dados e bem mais dano por ponto.
 
 ### Caneta de Correção
-- Nível 1: Estocadas da caneta vermelha na direção da mira: quem leva fica marcado com um X e apanha mais.
-- Nível 2: Mais 1 estocada, mais dano e o X pesa mais.
-- Nível 3: Mais 1 estocada, mais alcance e recarga menor.
-- Nível 4: CORREÇÃO EM MASSA: a última estocada risca no chão um X gigante, que fere quem está nele.
+- Nível 1: Risca um visto vermelho que sai girando no inimigo mais perto e atravessa todo mundo.
+- Nível 2: Mais dano, e o visto dura 1 s a mais.
+- Nível 3: Dois vistos maiores.
+- Nível 4: CORREÇÃO EM MASSA: três vistos, mais dano, e cada um estoura no fim.
 
 ### Controle
 - Nível 1: Arremessa o controle, que ricocheteia de um inimigo para outro.

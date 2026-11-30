@@ -81,6 +81,10 @@ class Arma(ABC):
     def atualizar(self, dt, jogo, dono):
         """Avança a arma; é aqui que ela ataca."""
 
+    def apressar(self, segundos):
+        """A Rodada Extra do Mestre: quem espera a recarga ataca em no máximo `segundos`. Armas que agem o tempo
+        todo, no próprio ritmo, não esperam nada e ignoram."""
+
     def ao_remover(self, jogo):
         """Chamado quando a arma sai do jogador (por exemplo, virou colab)."""
 
@@ -131,6 +135,9 @@ class ArmaDeDisparo(Arma, ABC):
     @property
     def fracao_de_recarga(self):
         return 1.0 if self._recarga_atual <= 0 else 1 - self._espera / self._recarga_atual
+
+    def apressar(self, segundos):
+        self.espera = min(self._espera, segundos)
 
     def atualizar(self, dt, jogo, dono):
         self.espera = max(0.0, self._espera - dt)

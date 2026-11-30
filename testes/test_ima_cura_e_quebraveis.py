@@ -2,7 +2,6 @@
 from types import SimpleNamespace
 
 import pygame
-import pytest
 
 from jogo.coletaveis.coletaveis import Ima, Moeda, Nota, PocaoDeVida
 from jogo.inimigos.bug import Bug
@@ -59,15 +58,6 @@ def test_chefes_e_lacaios_de_mini_chefe_nao_soltam_ima():
     from jogo.inimigos.chefe import Chefe
     from jogo.inimigos.lacaios_do_campus import LacaioDoCampus
     assert Chefe.CHANCE_IMA == 0 and LacaioDoCampus.CHANCE_IMA == 0
-
-
-def test_revisao_para_prova_usa_o_mesmo_puxao_do_ima(jogo_limpo):
-    jogo = jogo_limpo(Monitor)
-    nota = Nota(jogo.jogador.posicao + (1200, 0), 1)
-    jogo.adicionar(nota)
-    jogo._incorporar_novas()
-    assert jogo.jogador.usar_especial(jogo)
-    assert nota.atraido
 
 
 # ---------------------------------------------------------------- inimigos sem cura; o item que devolve

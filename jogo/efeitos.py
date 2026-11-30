@@ -273,6 +273,47 @@ class AuraDaRodadaExtra(Efeito):
             pygame.draw.circle(tela, self.COR, (round(p.x), round(p.y)), 7)
 
 
+class OndaDoPlantao(EfeitoAnimado):
+    """Plantão de Dúvidas: a cura do Monitor sai num anel vermelho e branco que fere quem está em volta."""
+
+    PASTA_SPRITE = "onda_do_plantao"
+    camada = 1
+    DURACAO = 0.35
+    COR = (225, 50, 60)
+
+    def __init__(self, dono, raio):
+        super().__init__(pygame.Vector2(dono.posicao), self.DURACAO, raio)
+        self.dono = dono
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def altura_do_quadro(self):
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get(self.ANIMACAO)
+        if animacao is None:
+            return self.raio
+        primeiro = animacao.quadros[0]
+        return self.raio * 2 * primeiro.get_height() / primeiro.get_width()
+
+    PES = 30                      # do centro do aluno até os pés: o anel é no chão
+
+    def desenhar(self, tela, camera):
+        imagem = self.quadro(self.altura_do_quadro())
+        if imagem is None:
+            self.desenhar_simples(tela, camera)
+            return
+        pes = camera.para_tela(self.posicao + (0, self.PES))
+        tela.blit(imagem, imagem.get_rect(center=(round(pes.x), round(pes.y))))
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao + (0, self.PES))
+        raio = max(4, round(self.raio * (0.4 + 0.6 * self.fracao)))
+        pygame.draw.ellipse(tela, self.COR, pygame.Rect(0, 0, raio * 2, raio).move(round(c.x - raio), round(c.y - raio / 2)), 4)
+
+
 class FaiscaDoTeclado(FaiscaDeImpacto):
     """A faísca verde-terminal da tecla do Programador acertando."""
 
@@ -283,6 +324,12 @@ class FaiscaDoDado(FaiscaDeImpacto):
     """A faísca roxa do dado do Mestre acertando."""
 
     PASTA_SPRITE = "faisca_mestre"
+
+
+class FaiscaDaCaneta(FaiscaDeImpacto):
+    """A faísca vermelha do visto da Caneta acertando."""
+
+    PASTA_SPRITE = "faisca_monitor"
 
 
 class ClaraoDoCodigo(EfeitoAnimado):

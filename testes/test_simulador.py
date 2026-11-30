@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pygame
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ferramentas"))
 import simular_partida as simulador  # noqa: E402
@@ -130,9 +131,16 @@ def test_ferido_vai_quebrar_o_objeto_mais_perto_atras_de_cura():
 
 def test_distancia_de_combate_vem_da_arma_principal():
     from jogo.jogador.classes import Monitor, MestreDeRPG
+    from jogo.armas.regua import ReguaDeUmMetro
     monitor, mestre = simulador.Robo(jogo_de_teste(Monitor)), simulador.Robo(jogo_de_teste(MestreDeRPG))
-    assert monitor.distancia_de_combate < 80              # a Caneta de Correção estoca de perto
+    caneta = monitor.jogo.jogador.armas[0]
+    assert monitor.distancia_de_combate == pytest.approx(caneta.ALCANCE * 0.6)    # o visto voa 210 px no nível 1
+    caneta.nivel = 2
+    assert monitor.distancia_de_combate == simulador.Robo.DISTANCIA_DE_TIRO     # e 630 px depois
     assert mestre.distancia_de_combate == simulador.Robo.DISTANCIA_DE_TIRO      # o Dado é jogado de longe
+    perto = jogo_de_teste(Monitor)
+    perto.jogador.armas = [ReguaDeUmMetro()]
+    assert simulador.Robo(perto).distancia_de_combate < 120                    # a Régua bate de perto
 
 
 def test_projetil_com_rapidez_em_numero_nao_quebra_o_robo():

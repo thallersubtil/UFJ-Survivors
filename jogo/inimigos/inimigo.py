@@ -70,7 +70,7 @@ class Inimigo(SerVivo, ABC):
         self.lento = 0.0
         self.travado = 0.0
         self.fator_lento = self.FATOR_LENTO    # quanto anda enquanto está lento (o atraso mais forte vale)
-        self.marca = 0.0             # Gabarito e Caneta de Correção: segundos marcado com o X
+        self.marca = 0.0             # Gabarito: segundos marcado com o X
         self.vulnerabilidade = 0.0   # dano a mais que leva enquanto está marcado
         self.fraqueza = 0.0          # Calourada: segundos batendo mais fraco
         self.exposto = 0.0           # Lightstick no máximo: segundos levando mais dano...
@@ -209,7 +209,7 @@ class Inimigo(SerVivo, ABC):
         self.assustado = max(self.assustado, duracao)
 
     def atrasar(self, duracao, fator=None):
-        """Quadro Branco e Horário de Atendimento: por um tempo, anda só `fator` do que andaria (FATOR_LENTO, se
+        """Quadro Branco e Código Otimizado: por um tempo, anda só `fator` do que andaria (FATOR_LENTO, se
         não disser). Com dois atrasos, vale o mais forte; quem tem tenacidade total nem sente."""
         fator = self.FATOR_LENTO if fator is None else fator
         self.fator_lento = min(self.fator_lento, fator) if self.lento > 0 else fator
@@ -221,7 +221,7 @@ class Inimigo(SerVivo, ABC):
         self.atrasar(duracao, max(piso, atual - passo))
 
     def marcar_com_x(self, duracao, dano_extra):
-        """Gabarito e Caneta de Correção: marcado com um X, leva `dano_extra` a mais de dano por um tempo."""
+        """Gabarito: marcado com um X, leva `dano_extra` a mais de dano por um tempo."""
         self.marca = max(self.marca, duracao)
         self.vulnerabilidade = max(self.vulnerabilidade, dano_extra)
 
@@ -236,7 +236,7 @@ class Inimigo(SerVivo, ABC):
 
     @property
     def fator_de_dano_recebido(self):
-        """Quanto o dano que ele leva é multiplicado: marcado com o X (Gabarito, Caneta de Correção) e exposto
+        """Quanto o dano que ele leva é multiplicado: marcado com o X (Gabarito) e exposto
         (Lightstick) levam mais, e os dois somam."""
         return 1 + (self.vulnerabilidade if self.marcado else 0.0) + (self.exposicao if self.exposto > 0 else 0.0)
 

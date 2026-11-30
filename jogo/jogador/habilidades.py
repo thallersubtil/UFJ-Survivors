@@ -5,8 +5,8 @@ assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 """
 
 from jogo.config import Cor
-from jogo.efeitos import (EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, PulsoDeCura, SeloDeImobilizar,
-                          TextoFlutuante)
+from jogo.efeitos import (EstouroDeSpoiler, EstouroDoPrazo, MiraDoDestino, OndaDoGrito, OndaDoPlantao, PulsoDeCura,
+                          SeloDeImobilizar, TextoFlutuante)
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
@@ -281,83 +281,106 @@ class OMestreManda(Habilidade):
 
 # ---------------------------------------------------------------- Monitor
 
-class PlantaoDeDuvidas(Habilidade):
-    NOME = "Plantão de Dúvidas"
+class AlunoOuvinte(Habilidade):
+    """Kit da Sora (Ankimo): um aluno ouvinte corre até o inimigo mais perto do Monitor e o empurra para longe; o
+    empurrado pode ficar parado 3 s. No caminho, ele junta notas e moedas."""
+    NOME = "Aluno Ouvinte"
     ICONE = "icones/plantao_de_duvidas.png"
-    REGENERACAO = (0.4, 0.8, 1.2)    # vida por segundo
-    COLETA = (1.2, 1.4, 1.6)
-    DESCRICAO = "Recupera 0,4 de vida por segundo e puxa as notas 20% mais de longe."
-    MELHORIAS = ("0,8 de vida por segundo; notas 40% mais de longe.", "1,2 por segundo; notas 60% mais de longe.")
+    DANO = (13, 19, 25)              # 50/75/100% (1% = 0,25, como a caneta)
+    VELOCIDADE = (1.5, 1.75, 2.0)    # vezes a velocidade do Monitor
+    CHANCE_DE_PRENDER = (0.20, 0.25, 0.30)
+    PRESO = 3.0
+    DESCRICAO = "Um aluno ouvinte corre até o inimigo mais perto e o empurra para longe (20% de chance de deixá-lo " \
+                "parado 3 s); no caminho, junta notas e moedas."
+    MELHORIAS = ("Mais rápido e mais forte; 25% de chance de prender.",
+                 "Ainda mais rápido e forte; 30% de chance de prender.")
+
+    def __init__(self):
+        super().__init__()
+        self.ouvinte = None
 
     def aplicar(self, jogador):
-        jogador.regeneracao += self.valor(self.REGENERACAO)
-        jogador.alcance_coleta *= self.valor(self.COLETA)
+        """Nada fixo: o ouvinte entra em campo."""
+
+    def atualizar(self, dt, jogador, jogo):
+        from jogo.ajudantes.ajudantes import AlunoOuvinteCorrendo
+        if self.ouvinte is None or not self.ouvinte.ativo:
+            self.ouvinte = AlunoOuvinteCorrendo(jogador)
+            jogo.adicionar(self.ouvinte)
+        self.ouvinte.dano = self.valor(self.DANO)
+        self.ouvinte.fator_de_velocidade = self.valor(self.VELOCIDADE)
+        self.ouvinte.chance_de_prender = self.valor(self.CHANCE_DE_PRENDER)
+        self.ouvinte.preso = self.PRESO
+
+
+class PlantaoDeDuvidas(Habilidade):
+    """Kit da Sora (Idol Healing): toda vez que o Monitor se cura, quem está em volta apanha, mais forte quanto
+    maior a cura. A regeneração contínua não conta."""
+    NOME = "Plantão de Dúvidas"
+    ICONE = "icones/horario_de_atendimento.png"
+    RAIO = (100, 125, 150)
+    DANO = (31, 38, 44)              # 125/150/175% (1% = 0,25, como a caneta)...
+    DANO_POR_VIDA = 0.5              # ...mais 2% por ponto de vida curado
+    ESPERA = 0.25                    # curas seguidas viram um pulso só
+    DESCRICAO = "Toda vez que você se cura, os inimigos a até 100 px levam dano, mais forte quanto maior a cura."
+    MELHORIAS = ("Alcance de 125 px; mais dano.", "Alcance de 150 px; ainda mais dano.")
+
+    def __init__(self):
+        super().__init__()
+        self._espera = 0.0
+        self._cura_guardada = 0.0
+
+    def aplicar(self, jogador):
+        """Nada fixo: o efeito vem das curas."""
+
+    def atualizar(self, dt, jogador, jogo):
+        self._espera = max(0.0, self._espera - dt)
+        if self._cura_guardada > 0 and self._espera <= 0:
+            self.pulsar(jogador, jogo)
+
+    def ao_ser_curado(self, cura, jogador, jogo):
+        self._cura_guardada += cura
+        if self._espera <= 0:
+            self.pulsar(jogador, jogo)
+
+    def pulsar(self, jogador, jogo):
+        raio = self.valor(self.RAIO)
+        dano = (self.valor(self.DANO) + self.DANO_POR_VIDA * self._cura_guardada) * jogador.multiplicador_dano
+        for inimigo in jogo.inimigos_proximos(jogador.posicao, raio):
+            jogo.causar_dano(inimigo, dano, inimigo.posicao - jogador.posicao)
+        jogo.adicionar(OndaDoPlantao(jogador, raio))
+        self._cura_guardada = 0.0
+        self._espera = self.ESPERA
 
 
 class Gabarito(Habilidade):
-    """O Monitor tem o gabarito: sabe onde o inimigo erra e marca com um X."""
+    """Kit da Sora (You're The Enemy, Then): o Monitor tem o gabarito, sabe onde o inimigo erra e marca com um X.
+    O marcado apanha mais e, ao morrer, pode curar o Monitor."""
     NOME = "Gabarito"
     ICONE = "icones/gabarito.png"
     CHANCE = (0.10, 0.15, 0.20)
     DANO_EXTRA = (0.25, 0.33, 0.50)
     DURACAO_DA_MARCA = 5.0
-    CHANCE_DE_CURA = 0.30            # quem morre marcado pode curar o aluno
-    CURA = 0.02                      # fração da vida máxima
-    DESCRICAO = "10% de chance de marcar o inimigo com um X: ele leva 25% a mais de dano e pode curar ao morrer."
-    MELHORIAS = ("15% de chance; o marcado leva 33% a mais.", "20% de chance; o marcado leva 50% a mais.")
+    MAXIMO_DE_MARCADOS = 13
+    CHANCE_DE_CURA = (0.20, 0.25, 0.30)   # quem morre marcado pode curar o aluno...
+    CURA = (2, 3, 4)                       # ...estes pontos de vida
+    DESCRICAO = "10% de chance de marcar o inimigo com um X (até 13 de cada vez): ele leva 25% a mais de dano e, " \
+                "ao morrer, tem 20% de chance de te curar 2 de vida."
+    MELHORIAS = ("15% de chance; o marcado leva 33% a mais e cura 3.", "20% de chance; o marcado leva 50% a mais e cura 4.")
 
     def aplicar(self, jogador):
         """Nada fixo: a marca sai nos acertos."""
 
     def ao_acertar(self, inimigo, jogador, jogo):
-        if not inimigo.marcado and jogo.rng.random() < jogador.chance(self.valor(self.CHANCE)):
-            inimigo.marcar_com_x(self.DURACAO_DA_MARCA, self.valor(self.DANO_EXTRA))
+        if inimigo.marcado or jogo.rng.random() >= jogador.chance(self.valor(self.CHANCE)):
+            return
+        if sum(1 for e in jogo.inimigos if e.marcado) >= self.MAXIMO_DE_MARCADOS:
+            return
+        inimigo.marcar_com_x(self.DURACAO_DA_MARCA, self.valor(self.DANO_EXTRA))
 
     def ao_eliminar(self, inimigo, jogador, jogo):
-        if inimigo.marcado and jogo.rng.random() < jogador.chance(self.CHANCE_DE_CURA):
-            jogador.curar(jogador.vida_maxima * self.CURA)
-
-
-class HorarioDeAtendimento(Habilidade):
-    """Gimmick do Monitor: parado, abre o horário de atendimento."""
-    NOME = "Horário de Atendimento"
-    ICONE = "icones/horario_de_atendimento.png"
-    PARADO = 1.0
-    RAIO = 230
-    LENTIDAO = (0.20, 0.30, 0.40)
-    CURA = (0.02, 0.03, 0.04)        # fração da vida máxima a cada INTERVALO_DE_CURA
-    INTERVALO_DE_CURA = 2.0
-    DESCRICAO = "Parado por 1 s: os inimigos em volta ficam 20% mais lentos e você cura 2% da vida a cada 2 s."
-    MELHORIAS = ("30% mais lentos; cura 3%.", "40% mais lentos; cura 4%.")
-
-    def __init__(self):
-        super().__init__()
-        self._parado = 0.0
-        self._cura = 0.0
-
-    def aplicar(self, jogador):
-        """Nada fixo: o efeito vem de ficar parado."""
-
-    @property
-    def atendendo(self):
-        return self._parado >= self.PARADO
-
-    def atualizar(self, dt, jogador, jogo):
-        if jogador.movendo:
-            self._parado = self._cura = 0.0
-            return
-        antes = self.atendendo
-        self._parado += dt
-        if not self.atendendo:
-            return
-        if not antes:
-            jogo.adicionar(OndaDoGrito(jogador, self.RAIO))
-        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
-            inimigo.atrasar(0.3, 1 - self.valor(self.LENTIDAO))
-        self._cura += dt
-        if self._cura >= self.INTERVALO_DE_CURA:
-            self._cura -= self.INTERVALO_DE_CURA
-            jogador.curar(jogador.vida_maxima * self.valor(self.CURA))
+        if inimigo.marcado and jogo.rng.random() < jogador.chance(self.valor(self.CHANCE_DE_CURA)):
+            jogador.curar(self.valor(self.CURA))
 
 
 # ---------------------------------------------------------------- Gamer
@@ -561,6 +584,6 @@ class CarroLotado(HabilidadeComRelogio):
 
 
 HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
-               CriticoNatural, ImobilizarPessoa, OMestreManda, PlantaoDeDuvidas, Gabarito,
-               HorarioDeAtendimento, Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
+               CriticoNatural, ImobilizarPessoa, OMestreManda, AlunoOuvinte, PlantaoDeDuvidas, Gabarito,
+               Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
                CaronaSolidaria, Buzina, CarroLotado)

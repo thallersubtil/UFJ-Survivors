@@ -48,6 +48,7 @@ class Jogador(SerVivo, ABC):
 
     def __init__(self, posicao):
         super().__init__(posicao, self.RAIO, self.VIDA)
+        self._cura_a_avisar = 0.0
         self.armas = []
         self.arma_inicial = self.criar_arma_inicial()     # a mesma que entra em armas; a Marmita do RU reforça ela
         self.itens = []
@@ -266,9 +267,13 @@ class Jogador(SerVivo, ABC):
         item.subir_nivel()
         self.recalcular_atributos()
 
-    def curar(self, quantidade):
-        """Recupera vida, já com o que faz a cura render mais (Garrafa Térmica e os bônus de cura)."""
-        super().curar(quantidade * self.mult_cura * self.multiplicador("cura"))
+    def curar(self, quantidade, avisar=True):
+        """Recupera vida, já com o que faz a cura render mais (Garrafa Térmica e os bônus de cura). A cura avisada
+        (tudo menos a regeneração contínua) é repassada no próximo quadro a quem reage a curas (Plantão de Dúvidas)."""
+        quantidade *= self.mult_cura * self.multiplicador("cura")
+        super().curar(quantidade)
+        if avisar:
+            self._cura_a_avisar += quantidade
 
     @property
     def experiencia_necessaria(self):
@@ -388,7 +393,7 @@ class Jogador(SerVivo, ABC):
                 self.direcao_mira = mira.normalize()
                 self.olhando_esquerda = mira.x < 0
         if self.regeneracao:
-            self.curar(self.regeneracao * dt)
+            self.curar(self.regeneracao * dt, avisar=False)
         for b in self.bonus:
             b.atualizar(dt)
         self.bonus = [b for b in self.bonus if b.ativo]
@@ -399,6 +404,10 @@ class Jogador(SerVivo, ABC):
             arma.atualizar(dt, jogo, self)
         for reagente in list(self.reagentes):
             reagente.atualizar(dt, self, jogo)
+        if self._cura_a_avisar > 0:
+            cura, self._cura_a_avisar = self._cura_a_avisar, 0.0
+            for reagente in list(self.reagentes):
+                reagente.ao_ser_curado(cura, self, jogo)
 
     def desenhar(self, tela, camera):
         imagem = self.animador.quadro_atual

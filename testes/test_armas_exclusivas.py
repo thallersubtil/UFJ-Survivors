@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from jogo.ajudantes.colabs_novas import FolhaEmEspiral, Latido, PequiEmArco, QuadroGigante, RastroDeSinal
-from jogo.ajudantes.golpes import AlfineteDoMapa, EstocadaDaCaneta, LightstickGirando, TeclaDaRajada, XDeCorrecao
+from jogo.ajudantes.golpes import AlfineteDoMapa, EstouroDoVisto, LightstickGirando, TeclaDaRajada, VistoGirando
 from jogo.armas.apostila import Apostila
 from jogo.armas.arma import Arma
 from jogo.armas.caneta_correcao import CanetaDeCorrecao
@@ -203,29 +203,32 @@ def test_ctrl_alt_del_seis_teclas_maiores_e_headshot(jogo_limpo):
 
 # ------------------------------------------------------------------ Caneta de Correção
 
-def test_caneta_de_correcao_estoca_e_marca_com_x(jogo_limpo):
-    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (70, 0))
-    jogo.jogador.direcao_mira = pygame.Vector2(1, 0)
-    caneta = CanetaDeCorrecao()
-    caneta.disparar(jogo, jogo.jogador)
-    [estocada] = novas(jogo, EstocadaDaCaneta)
-    rodar(jogo, [estocada], 1.0)
-    assert bug.vida < 10_000 and bug.marcado
-    assert bug.fator_de_dano_recebido == pytest.approx(1 + caneta.valor("marca"))
-    assert novas(jogo, XDeCorrecao) == []
+def test_caneta_risca_um_visto_que_atravessa_e_volta_a_ferir(jogo_limpo):
+    jogo, (perto, longe) = jogo_com_bugs(jogo_limpo, (60, 0), (160, 0))
+    CanetaDeCorrecao().disparar(jogo, jogo.jogador)
+    [visto] = novas(jogo, VistoGirando)
+    assert visto.velocidade.x > 0 and visto.DURACAO == pytest.approx(0.5)
+    rodar(jogo, [visto], 0.5)
+    assert perto.vida < 10_000 and longe.vida < 10_000             # atravessou os dois
+    visto2 = VistoGirando(perto.posicao, (0, 0), 10, 16, 1.0)
+    jogo.adicionar(visto2)
+    visto2.verificar_colisao(jogo)
+    vida = perto.vida
+    visto2.verificar_colisao(jogo)
+    assert perto.vida == vida                                       # o mesmo visto não fere de novo na hora...
+    visto2.tempo += VistoGirando.INTERVALO_POR_INIMIGO
+    visto2.verificar_colisao(jogo)
+    assert perto.vida < vida                                        # ...só a cada 10 quadros
 
 
-def test_correcao_em_massa_risca_um_x_que_fere(jogo_limpo):
-    from jogo.ajudantes.golpes import AVANCO_DO_GOLPE
+def test_correcao_em_massa_tres_vistos_que_estouram_no_fim(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (300, 0))
     caneta = no_maximo(CanetaDeCorrecao())
-    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (AVANCO_DO_GOLPE + caneta.valor("alcance"), 0))   # o X fica na ponta
-    jogo.jogador.direcao_mira = pygame.Vector2(1, 0)
     caneta.disparar(jogo, jogo.jogador)
-    rodar(jogo, novas(jogo, EstocadaDaCaneta), 1.0)
-    [x] = novas(jogo, XDeCorrecao)
-    antes = bug.vida
-    x.atualizar(1 / 30, jogo)
-    assert bug.vida < antes
+    vistos = novas(jogo, VistoGirando)
+    assert len(vistos) == 3 and all(v.estouro is not None for v in vistos)
+    rodar(jogo, vistos, caneta.valor("duracao") + 0.1)
+    assert len(novas(jogo, EstouroDoVisto)) == 3
 
 
 def test_alfinete_cai_onde_o_inimigo_vai_estar_e_acerta_quem_anda_em_linha_reta(jogo_limpo):

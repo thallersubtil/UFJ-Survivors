@@ -13,8 +13,8 @@ from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
 from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, RodadaExtra, Stand, TelaAzul, ViradaDeNoite
-from jogo.jogador.habilidades import (Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, CriticoNatural,
-                                      Deadline, FramePerfect, Gabarito, HorarioDeAtendimento, ImobilizarPessoa,
+from jogo.jogador.habilidades import (AlunoOuvinte, Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, CriticoNatural,
+                                      Deadline, FramePerfect, Gabarito, ImobilizarPessoa,
                                       OMestreManda, OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus,
                                       PlantaoDeDuvidas, PrimeiraFila, Reflexo, SedeDeAprender, Spoiler,
                                       VeteranoCamarada)
@@ -90,19 +90,20 @@ class MestreDeRPG(Jogador):
 class Monitor(Jogador):
     NOME = "Monitor"
     COR = (225, 50, 60)
-    DESCRICAO = "Paciente. Marca os erros com um X e se cuida sozinho."
+    DESCRICAO = "Paciente. Corrige com vistos que giram e se cura castigando quem chega perto."
     VIDA = 60
     VELOCIDADE = 200
     IMAGEM = "sprites/monitor.png"
     PASTA_SPRITE = "monitor"
     RETRATO = "retratos/monitor.png"
+    ARTE_DO_ESPECIAL = "especiais/monitor.png"
     ROSTO = "rostos/monitor.png"
 
     def criar_arma_inicial(self):
         return CanetaDeCorrecao()
 
     def criar_habilidades(self):
-        return [PlantaoDeDuvidas(), Gabarito(), HorarioDeAtendimento()]
+        return [AlunoOuvinte(), PlantaoDeDuvidas(), Gabarito()]
 
     def criar_especial(self):
         return RevisaoParaProva()
