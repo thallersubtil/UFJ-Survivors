@@ -5,13 +5,13 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 ## Personagens
 
 ### Otaku
-- Descrição: Resistente e lento. Fã de carteirinha: agita o lightstick e o show esquenta.
+- Descrição: Resistente e lento. Arremessa lightsticks e chama o seu Stand.
 - Vida: 80 | Velocidade: 180
 - Arma inicial (exclusiva): Lightstick
-- Habilidade: Wotagei — 8% de chance de crítico (dano em dobro); cada crítico solta uma nota musical no inimigo mais perto. | 16% de chance de crítico; notas mais fortes. | 25% de chance de crítico; notas ainda mais fortes.
-- Habilidade: Bis! — O golpe que te derrubaria deixa 1 de vida e 2 s invencível, e a plateia grita BIS: uma onda empurra e fere quem está em volta. Volta em 90 s. | 3 s invencível; volta em 75 s. | 4 s invencível; volta em 60 s.
-- Habilidade: Hype do Show — Cada inimigo eliminado dá +1% de dano, até +20%. Depois de 3 s sem eliminar, o hype esfria. | Hype até +30%. | Hype até +40%.
-- Especial: Super Saiyajin — Cabelo dourado: 2,5x de dano e mais velocidade por 12 s. A cada uso sobe de nível (SSJ2, SSJ3).
+- Habilidade: Spoiler — Cada acerto do lightstick tem 10% de chance de soltar um spoiler, que fere o inimigo; eliminar com spoiler adianta o especial em 1 s. | 15% de chance; spoiler mais forte. | 20% de chance; spoiler ainda mais forte.
+- Habilidade: Omae wa Mou Shindeiru — A cada 4 s, cura 1% da vida por inimigo a até 100 px (até 10%); cada inimigo comum ali tem 3% de chance de cair na hora. | Alcance de 125 px; cura até 20%. | Alcance de 150 px; cura até 30%.
+- Habilidade: Primeira Fila — Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +110% colados. | Até +165% colados. | Até +220% colados.
+- Especial: Stand — O seu Stand aparece por 6 s e soca sem parar à sua frente; enquanto isso, você leva 30% menos dano.
 
 ### Programador
 - Descrição: Ágil e frágil. Vira a noite atirando código à base de café.
@@ -51,7 +51,7 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 
 ### Calouro
 - Descrição: Começa fraco, mas aprende rápido.
-- Vida: 50 | Velocidade: 215
+- Vida: 60 | Velocidade: 215
 - Arma inicial (exclusiva): Mapa do Campus
 - Habilidade: Sede de Aprender — +15% de experiência. | +30% de experiência. | +45% de experiência.
 - Habilidade: Veterano Camarada — Um veterano anda com você e usa a sua arma inicial com 50% da força. | O veterano bate com 75% da força. | O veterano bate com 100% da força.
@@ -70,10 +70,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 ## Armas exclusivas (a arma inicial de cada classe: não aparece nas cartas nem entra em colab)
 
 ### Lightstick
-- Nível 1: Arremessa o lightstick, que gira, acerta quem estiver no caminho e volta para a mão.
-- Nível 2: Mais dano, mais longe e recarga menor.
-- Nível 3: Mais 1 lightstick, mais dano e recarga menor.
-- Nível 4: COREOGRAFIA: três lightsticks em leque, que estouram em notas musicais quando voltam para a mão.
+- Nível 1: Arremessa dois lightsticks em leque, que giram, acertam quem estiver no caminho e voltam para a mão.
+- Nível 2: Mais 1 lightstick e mais dano.
+- Nível 3: Mais dano, mais longe e recarga menor.
+- Nível 4: ENCORE: mais 1 lightstick, bem mais dano, e cada acerto tem 30% de chance de enfraquecer o inimigo (bate 20% mais fraco, anda 20% mais devagar ou leva 20% a mais de dano).
 
 ### Teclado Mecânico
 - Nível 1: Golpe em arco com o teclado na direção da mira; cada inimigo atingido solta teclas nos vizinhos.

@@ -58,7 +58,7 @@ Entidade (abstrata: atualizar, desenhar)            jogo/nucleo/entidade.py
 │  └─ ProjetilInimigo -> ProjetilDaMateria (o símbolo da matéria: "dx", "*p", "{}"...)
 ├─ Ajudante (abstrata)    CachorroCaramelo, MascoteFlutuante, FuscaVeiculo, QuadroGigante, Veterano
 ├─ Coletavel (abstrata: ao_coletar)   Nota, Ima, PocaoDeVida, Moeda, Bau
-├─ Efeito (abstrata)      TextoFlutuante, FaiscaExplosao, RaioZoltraak, AuraSSJ, GolpeClaude, RaioDebate
+├─ Efeito (abstrata)      TextoFlutuante, FaiscaExplosao, RaioZoltraak, EstouroDeSpoiler, CorpoCaindo, NumeroDeDano, GolpeClaude, RaioDebate
 └─ Predio, Decoracao      obstáculos e enfeites do mapa
 ```
 
@@ -85,7 +85,7 @@ ReageAoJogo (ganchos: atualizar, ao_acertar, ao_critico, ao_eliminar, ao_ser_ati
 │     Parcelar no Cartão, Mensalidade da Atlética
 └─ Habilidade (abstrata, 3 níveis)   3 por classe, nas cartas de nível    jogo/jogador/habilidades.py
 Especial (abstrata: ativar)   Zoltraak, SuperSaiyajin       jogo/jogador/especiais.py
-BonusTemporario               efeitos com tempo (combo 67, Super Saiyajin)
+BonusTemporario               efeitos com tempo (combo 67, a proteção do Stand)
 ```
 
 ### Partida, mapa e telas

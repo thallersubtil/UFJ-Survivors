@@ -9,7 +9,6 @@ import pytest
 from jogo.armas.arma import Arma, ArmaContinua, ArmaDeDisparo
 from jogo.armas.cobra_python import CobraPython
 from jogo.armas.colabs import AulaExpositiva, Caramelo5G, Colab, MetralhadoraDePrompts, SerpenteEstelar
-from jogo.inimigos.bug import Bug
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.itens.itens import ITENS, GarrafaTermica
 from jogo.jogador.classes import Gamer, MestreDeRPG, Programador

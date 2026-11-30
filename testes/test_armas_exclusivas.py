@@ -4,7 +4,7 @@ import pygame
 import pytest
 
 from jogo.ajudantes.colabs_novas import FolhaEmEspiral, Latido, PequiEmArco, QuadroGigante, RastroDeSinal
-from jogo.ajudantes.golpes import (AlfineteDoMapa, EstocadaDaCaneta, GolpeDoTeclado, LightstickGirando, NotaMusical,
+from jogo.ajudantes.golpes import (AlfineteDoMapa, EstocadaDaCaneta, GolpeDoTeclado, LightstickGirando,
                                    OndaDeTeclas, TeclaVoadora, XDeCorrecao)
 from jogo.armas.apostila import Apostila
 from jogo.armas.arma import Arma
@@ -123,7 +123,8 @@ def test_tabelas_das_armas_exclusivas_novas(classe):
 
 # ------------------------------------------------------------------ Lightstick
 
-def test_lightstick_vai_acerta_volta_e_acerta_de_novo(jogo_limpo):
+def test_lightstick_vai_acerta_volta_e_acerta_de_novo(jogo_limpo, monkeypatch):
+    monkeypatch.setitem(Lightstick.ATRIBUTOS, "quantidade", (1, 1, 1, 1))
     jogo, (bug,) = jogo_com_bugs(jogo_limpo, (150, 0))
     golpes = []
     original = jogo.causar_dano
@@ -135,13 +136,31 @@ def test_lightstick_vai_acerta_volta_e_acerta_de_novo(jogo_limpo):
     assert not bastao.ativo                           # voltou para a mão
 
 
-def test_coreografia_tres_lightsticks_que_estouram_em_notas(jogo_limpo):
+def test_lightstick_sai_em_leque_com_mais_bastoes_por_nivel(jogo_limpo):
+    jogo, _ = jogo_com_bugs(jogo_limpo, (150, 0))
+    Lightstick().disparar(jogo, jogo.jogador)
+    assert len(novas(jogo, LightstickGirando)) == Lightstick.ATRIBUTOS["quantidade"][0] == 2
     jogo, _ = jogo_com_bugs(jogo_limpo, (150, 0))
     no_maximo(Lightstick()).disparar(jogo, jogo.jogador)
-    bastoes = novas(jogo, LightstickGirando)
-    assert len(bastoes) == 3
-    rodar(jogo, bastoes, 2.0)
-    assert len(novas(jogo, NotaMusical)) == 3 * Lightstick.NOTAS
+    assert len(novas(jogo, LightstickGirando)) == 4
+
+
+def test_encore_enfraquece_o_inimigo_de_um_de_tres_jeitos(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (150, 0))
+    arma = no_maximo(Lightstick())
+    jogo.rng.random = lambda: 0.0                     # sempre enfraquece
+    for jeito, confere in ((0, lambda b: b.fraqueza > 0), (1, lambda b: b.lento > 0), (2, lambda b: b.exposto > 0)):
+        jogo.rng.choice = lambda opcoes, j=jeito: opcoes[j]
+        arma.ao_acertar(bug, jogo, jogo.jogador)
+        assert confere(bug)
+    assert bug.fator_de_dano_recebido == pytest.approx(1 + Lightstick.ENFRAQUECIMENTO)
+
+
+def test_lightstick_abaixo_do_maximo_nao_enfraquece(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (150, 0))
+    jogo.rng.random = lambda: 0.0
+    Lightstick().ao_acertar(bug, jogo, jogo.jogador)
+    assert bug.fraqueza == bug.lento == bug.exposto == 0
 
 
 # ------------------------------------------------------------------ Teclado Mecânico

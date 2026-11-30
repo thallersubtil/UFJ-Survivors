@@ -54,6 +54,22 @@ def test_mini_chefe_cai_mais_devagar_e_treme(jogo_limpo):
     assert tia.tremendo                                   # treme no golpe
     corpo = tia.criar_corpo(jogo)
     assert corpo.duracao > Bug.DURACAO_DO_CORPO and len(corpo.poeira) > Bug.POEIRA_DO_CORPO
+    assert corpo.tremida > 0                              # o corpo do mini-chefe também treme ao cair
+    assert Bug(jogo.jogador.posicao).criar_corpo(jogo).tremida == 0
+
+
+def test_tremida_volta_o_inimigo_ao_lugar_mesmo_se_o_desenho_falhar(jogo_limpo):
+    jogo = jogo_limpo()
+    tia = colocar(jogo, FabricaDeInimigos.criar("tia_da_cantina", jogo.jogador.posicao + (300, 0)))
+    tia.receber_dano(1)
+    lugar = pygame.Vector2(tia.posicao)
+
+    def falha(tela, camera):
+        raise RuntimeError("desenho quebrado")
+    tia.desenhar_corpo = falha
+    with pytest.raises(RuntimeError):
+        tia.desenhar(pygame.Surface((10, 10)), jogo.camera)
+    assert tia.posicao == lugar
 
 
 def test_objeto_quebravel_nao_deixa_corpo(jogo_limpo):

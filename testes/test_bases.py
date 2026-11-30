@@ -123,12 +123,16 @@ def test_item_nivel_ate_4_e_aplicar():
 
 def test_especial_recarga():
     g = Grito()
-    dono = SimpleNamespace(gritou=False)
+    dono = SimpleNamespace(gritou=False, posicao=(0, 0), RETRATO=None, ARTE_DO_ESPECIAL=None,
+                           COR=(255, 255, 255))
+    efeitos = []
+    jogo = SimpleNamespace(adicionar=efeitos.append)
     assert g.pronto
-    assert g.usar(dono, None) is True
+    assert g.usar(dono, jogo) is True
     assert dono.gritou
+    assert [type(e).__name__ for e in efeitos] == ["EntradaDoEspecial"]     # todo especial tem a entrada
     assert not g.pronto
-    assert g.usar(dono, None) is False
+    assert g.usar(dono, jogo) is False
     g.atualizar(5.0)
     assert g.progresso == pytest.approx(0.5)
     g.atualizar(2.5, mult_recarga=0.5)

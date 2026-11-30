@@ -55,15 +55,6 @@ def test_animador_ignora_animacao_que_nao_existe():
     assert anim.atual == "parado"
 
 
-def test_animador_troca_de_conjunto_mantendo_o_ritmo():
-    normal = {"andar": Animacao(quadros(6), 10)}
-    dourado = {"andar": Animacao(quadros(6, largura=8), 10)}
-    anim = Animador(normal)
-    anim.atualizar(0.3)
-    anim.trocar_conjunto(dourado)
-    assert anim.quadro_atual is dourado["andar"].quadros[3]
-
-
 def test_recursos_le_tiras_pelo_nome_e_amplia_sem_suavizar(tmp_path, monkeypatch):
     pasta = tmp_path / "sprites" / "teste"
     pasta.mkdir(parents=True)

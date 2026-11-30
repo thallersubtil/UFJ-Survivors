@@ -292,32 +292,20 @@ class XDeCorrecao(AreaQueFere):
 
 # ------------------------------------------------------------------ Lightstick
 
-class NotaMusical(ProjetilDoHeroi):
-    """Nota musical que estoura do lightstick na Coreografia."""
-
-    DURACAO = 0.8
-
-    def desenhar(self, tela, camera):
-        centro = camera.para_tela(self.posicao)
-        cor = self.aura or (255, 120, 200)
-        x, y = round(centro.x), round(centro.y)
-        pygame.draw.circle(tela, cor, (x - 3, y + 4), 5)
-        pygame.draw.line(tela, cor, (x + 1, y + 4), (x + 1, y - 9), 2)
-        pygame.draw.line(tela, cor, (x + 1, y - 9), (x + 7, y - 6), 2)
-
-
 class LightstickGirando(ProjetilDoHeroi):
     """O lightstick do Otaku: sai girando, atravessa quem estiver no caminho e volta para a mão (acerta de novo na
-    volta). Na Coreografia, estoura em notas musicais quando chega de volta."""
+    volta). Quem a arma escolher recebe cada acerto em `ao_acertar_inimigo` (o enfraquecimento do nível máximo e o
+    aviso para as habilidades)."""
 
     DURACAO = 4.0
     COR = (255, 110, 200)
 
-    def __init__(self, dono, velocidade, dano, alcance, notas=0):
+    def __init__(self, dono, velocidade, dano, alcance, ao_acertar_inimigo=None, encore=False):
         super().__init__(dono.posicao, velocidade, dano, perfuracao=10 ** 6, raio=16)
         self.dono = dono
+        self.encore = encore              # nível máximo: o bastão dourado com brilhos
         self.alcance = alcance
-        self.notas = notas
+        self.ao_acertar_inimigo = ao_acertar_inimigo
         self.voltando = False
         self.rapidez = pygame.Vector2(velocidade).length()
 
@@ -340,14 +328,20 @@ class LightstickGirando(ProjetilDoHeroi):
     def atualizar(self, dt, jogo):
         super().atualizar(dt, jogo)
         if self.chegou and self.ativo:
-            for i in range(self.notas):
-                direcao = pygame.Vector2(1, 0).rotate(i * 360 / self.notas + self.tempo * 90)
-                nota = NotaMusical(self.dono.posicao, direcao * 420, self.dano * 0.6, perfuracao=1, raio=9)
-                nota.aura = self.aura
-                jogo.adicionar(nota)
             self.remover()
 
+    def ao_acertar(self, inimigo, jogo):
+        if self.ao_acertar_inimigo is not None:
+            self.ao_acertar_inimigo(inimigo, jogo)
+
     def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("lightstick_encore" if self.encore else "lightstick").get("girar")
+        if animacao is not None:          # o bastão gira no ar (o desenho gira; os quadros alternam o rastro)
+            quadro = animacao.quadros[int(self.tempo * 12) % len(animacao.quadros)]
+            imagem = Recursos.rotacionada(quadro, -self.tempo * 900)
+            centro = camera.para_tela(self.posicao)
+            tela.blit(imagem, imagem.get_rect(center=(round(centro.x), round(centro.y))))
+            return
         centro = camera.para_tela(self.posicao)
         eixo = pygame.Vector2(14, 0).rotate(self.tempo * 900)
         cor = self.aura or self.COR

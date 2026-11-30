@@ -21,11 +21,11 @@ class Jogador(SerVivo, ABC):
     VIDA = 100
     VELOCIDADE = 200
     IMAGEM = ""
-    IMAGEM_TRANSFORMADO = None
     RETRATO = None               # arte principal (alta) da classe, mostrada na matrícula
+    COR = (255, 214, 90)         # a cor da classe: golpes, faíscas e o pop-up do especial
+    ARTE_DO_ESPECIAL = None      # a arte do pop-up do especial (assets/especiais/); sem ela, o retrato
     ROSTO = None                 # retrato só do rosto: HUD (ao lado da vida) e foto da carteirinha
     PASTA_SPRITE = None          # pasta em assets/sprites/ com as animações (parado, andar)
-    PASTA_TRANSFORMADO = None    # animações da forma transformada (Super Saiyajin)
     ALTURA = 64
     RAIO = 22
     MAX_ARMAS = 4                # habilidades ativas; no limite, só melhorias (uma colab libera vaga)
@@ -65,7 +65,6 @@ class Jogador(SerVivo, ABC):
         self.banidos = set()              # classes de arma e item banidas das cartas nesta partida
         self.desbloqueios = frozenset()   # armas e itens comprados que podem aparecer nas cartas
         self.tempo = 0.0
-        self.transformado = False
         self.animador = Animador(self._animacoes(), inicial="parado")
         self.nivel = 1
         self.experiencia = 0
@@ -200,6 +199,16 @@ class Jogador(SerVivo, ABC):
         for reagente in self.reagentes:
             reagente.ao_acertar(inimigo, self, jogo)
 
+    def avisar_acerto_da_arma_inicial(self, inimigo, jogo):
+        for reagente in self.reagentes:
+            reagente.ao_acertar_com_a_arma_inicial(inimigo, self, jogo)
+
+    def dano_contra(self, dano, inimigo):
+        """O dano de um golpe neste inimigo, depois de cada item e habilidade dizer o seu (Primeira Fila)."""
+        for reagente in self.reagentes:
+            dano = reagente.multiplicar_dano(dano, inimigo, self)
+        return dano
+
     def avisar_critico(self, inimigo, jogo):
         for reagente in self.reagentes:
             reagente.ao_critico(inimigo, self, jogo)
@@ -320,9 +329,7 @@ class Jogador(SerVivo, ABC):
         return Recursos.na_altura(imagem, round(largura * imagem.get_height() / imagem.get_width()))
 
     def _animacoes(self):
-        """As tiras do boneco (ou do boneco transformado), como estão na arte: a aparência de cada classe é fixa."""
-        if self.transformado:
-            return Recursos.animacoes_ou_imagem(self.PASTA_TRANSFORMADO, self.IMAGEM_TRANSFORMADO, self.ALTURA)
+        """As tiras do boneco, como estão na arte: a aparência de cada classe é fixa."""
         return Recursos.animacoes_ou_imagem(self.PASTA_SPRITE, self.IMAGEM, self.ALTURA)
 
     @property
@@ -330,10 +337,6 @@ class Jogador(SerVivo, ABC):
         return len(self.animador.animacoes) > 1
 
     def _atualizar_animacao(self, dt):
-        transformado = bool(self.PASTA_TRANSFORMADO or self.IMAGEM_TRANSFORMADO) and self.tem_bonus("ssj")
-        if transformado != self.transformado:
-            self.transformado = transformado
-            self.animador.trocar_conjunto(self._animacoes())
         if self.careta > 0 and "dano" in self.animador.animacoes:
             self.animador.tocar("dano")          # levou dano: faz careta por um instante
         else:

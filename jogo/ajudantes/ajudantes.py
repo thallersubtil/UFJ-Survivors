@@ -351,6 +351,10 @@ class Veterano(Ajudante):
     def multiplicador_recarga(self):
         return self.aluno.multiplicador_recarga
 
+    def avisar_acerto_da_arma_inicial(self, inimigo, jogo):
+        """A cópia da arma inicial acertou: conta como acerto do aluno (as habilidades dele reagem)."""
+        self.aluno.avisar_acerto_da_arma_inicial(inimigo, jogo)
+
     @property
     def chance_repeticao(self):
         return self.aluno.chance_repeticao

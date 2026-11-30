@@ -318,6 +318,7 @@ class MiniChefe(Inimigo):
     COR = (255, 170, 60)
     GANHO_VELOCIDADE = 0.04      # o tempo de partida mexe pouco na velocidade dele
     TENACIDADE = 1.0             # nada puxa, atrasa ou prende um mini-chefe no meio do ataque
+    MORTE_INSTANTANEA = False
     CHEFE = True
     ALIVIO_NO_CAMPO = 0.3        # na luta com ele também nascem menos lacaios: o aluno perdia para o campo, não para ele
     FRACAO_DA_VIDA = 1.0         # calibração do M5: a VIDA de cada um vale esta fração (Thaller: vida cheia de volta)

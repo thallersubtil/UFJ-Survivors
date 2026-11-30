@@ -1,6 +1,8 @@
 """Base dos ataques especiais (tecla Espaço)."""
 from abc import ABC, abstractmethod
 
+from jogo.efeitos import EntradaDoEspecial
+
 
 class Especial(ABC):
     NOME = "Especial"
@@ -49,6 +51,7 @@ class Especial(ABC):
         if not self.pronto:
             return False
         self.ativar(dono, jogo)
+        jogo.adicionar(EntradaDoEspecial(dono, self.NOME))
         self.cargas -= 1
         if self.restante <= 0:
             self.restante = self.RECARGA
@@ -65,6 +68,10 @@ class Especial(ABC):
         """Adianta a recarga em `fracao` da RECARGA (o café caído dá um empurrão no especial)."""
         if self.restante > 0:
             self.restante = max(0.0, self.restante - self.RECARGA * fracao)
+
+    def adiantar_segundos(self, segundos):
+        """Adianta a recarga em `segundos` (o Spoiler do Otaku)."""
+        self.adiantar(segundos / self.RECARGA)
 
     CARGA_DO_CAFE = 0.03          # quanto um copo de café adianta a recarga
 

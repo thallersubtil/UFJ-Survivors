@@ -38,10 +38,10 @@ CABECA = {"otaku": 0.19, "programador": 0.20, "mestre_de_rpg": 0.19, "monitor": 
 DESVIO_DA_CABECA = {"mestre_de_rpg": 0.42}
 # boneco da partida: pasta -> altura na tela (a careta de dano é um pouco mais alta, por causa das estrelinhas)
 CHIBIS = {"otaku": 72, "programador": 72, "mestre_de_rpg": 72, "monitor": 72, "gamer": 72, "calouro": 72,
-          "cara_da_carona": 72, "otaku_ssj": 82}
+          "cara_da_carona": 72}
 # folhas de dano: quatro bonecos diferentes por folha, da esquerda para a direita
 DANOS = {"dano_a_4.png": ("otaku", "programador", "mestre_de_rpg", "monitor"),
-         "dano_b_4.png": ("gamer", "calouro", "cara_da_carona", "otaku_ssj")}
+         "dano_b_4.png": ("gamer", "calouro", "cara_da_carona")}
 ALTURA_NO_MENU = 108           # o boneco de 72 px aparece com 108 nas telas (matrícula, ranking, título)
 EXPRESSOES = ("espera", "torcida", "riso", "choro")      # a ordem das poses na folha
 ALTURA_CHEFE, ALTURA_CRUPIE = 900, 360

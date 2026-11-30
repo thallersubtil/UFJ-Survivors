@@ -44,6 +44,7 @@ class Inimigo(SerVivo, ABC):
     TETO_VELOCIDADE = 1.6     # nunca mais que 60% acima da velocidade base
     GANHO_DANO = 0.12         # por ponto de dificuldade: no fim do semestre o encostão dói ~50% a mais
 
+    MORTE_INSTANTANEA = True  # efeitos que matam de uma vez (Omae wa Mou Shindeiru) valem; chefes e mini-chefes não
     TENACIDADE = 0.0          # 0 a 1: quanto resiste a puxão, lentidão e empurrão (chefes e mini-chefes: 1)
     TETO_DA_FURIA = 3.0       # depois dos 20:00 a fúria multiplica o dano sem limite, mas a velocidade só até isto
 
@@ -72,6 +73,8 @@ class Inimigo(SerVivo, ABC):
         self.marca = 0.0             # Gabarito e Caneta de Correção: segundos marcado com o X
         self.vulnerabilidade = 0.0   # dano a mais que leva enquanto está marcado
         self.fraqueza = 0.0          # Calourada: segundos batendo mais fraco
+        self.exposto = 0.0           # Lightstick no máximo: segundos levando mais dano...
+        self.exposicao = 0.0         # ...e quanto a mais
         self.fator_fraqueza = 1.0
         self.animador = Animador(Recursos.animacoes_ou_imagem(self.PASTA_SPRITE, self.IMAGEM, self.ALTURA))
 
@@ -154,6 +157,7 @@ class Inimigo(SerVivo, ABC):
             self.posicao = antes + (self.posicao - antes) * self.fator_lento
         self.marca = max(0.0, self.marca - dt)
         self.fraqueza = max(0.0, self.fraqueza - dt)
+        self.exposto = max(0.0, self.exposto - dt)
         if self.empurrao.length_squared() > 1:
             self.posicao += self.empurrao * dt
             self.empurrao *= max(0.0, 1 - 8 * dt)
@@ -220,10 +224,16 @@ class Inimigo(SerVivo, ABC):
     def marcado(self):
         return self.marca > 0
 
+    def expor(self, duracao, dano_extra):
+        """Lightstick no máximo: por um tempo, leva `dano_extra` a mais de dano (sem o X da marca)."""
+        self.exposto = max(self.exposto, duracao)
+        self.exposicao = max(self.exposicao, dano_extra)
+
     @property
     def fator_de_dano_recebido(self):
-        """Quanto o dano que ele leva é multiplicado (marcado com o X (Gabarito, Caneta de Correção) leva mais)."""
-        return 1 + self.vulnerabilidade if self.marcado else 1.0
+        """Quanto o dano que ele leva é multiplicado: marcado com o X (Gabarito, Caneta de Correção) e exposto
+        (Lightstick) levam mais, e os dois somam."""
+        return 1 + (self.vulnerabilidade if self.marcado else 0.0) + (self.exposicao if self.exposto > 0 else 0.0)
 
     def enfraquecer(self, duracao, fator):
         """Calourada: por um tempo, o encostão dele dói só `fator` do normal."""
@@ -297,7 +307,7 @@ class Inimigo(SerVivo, ABC):
         if direcao.length_squared() == 0:
             direcao = self.posicao - jogo.jogador.posicao
         return CorpoCaindo(self.animador.quadro_atual, self.posicao, direcao, self.olhando_esquerda,
-                           self.DURACAO_DO_CORPO, self.DESLIZE_DO_CORPO, self.TREMIDA if self.gigante else 0.0,
+                           self.DURACAO_DO_CORPO, self.DESLIZE_DO_CORPO, self.TREMIDA if self.treme else 0.0,
                            self.POEIRA_DO_CORPO + (4 if self.gigante else 0), jogo.rng)
 
     def ao_morrer(self, jogo):
@@ -328,15 +338,22 @@ class Inimigo(SerVivo, ABC):
     TREMIDA = 2                   # px
 
     @property
+    def treme(self):
+        """Inimigo grande: treme quando apanha e quando cai (mini-chefes e gigantes)."""
+        return self.TREME_NO_GOLPE or self.gigante
+
+    @property
     def tremendo(self):
-        return self.piscar > 0 and (self.TREME_NO_GOLPE or self.gigante)
+        return self.piscar > 0 and self.treme
 
     def desenhar(self, tela, camera):
         if self.tremendo:             # treme no golpe: desenha deslocado, qualquer que seja o desenho do corpo
             dx = self.TREMIDA if int(self.piscar * 60) % 2 else -self.TREMIDA
             self.posicao.x += dx
-            self.desenhar_corpo(tela, camera)
-            self.posicao.x -= dx
+            try:
+                self.desenhar_corpo(tela, camera)
+            finally:                  # volta para o lugar mesmo se o desenho falhar
+                self.posicao.x -= dx
         else:
             self.desenhar_corpo(tela, camera)
         if self.possuido > 0:

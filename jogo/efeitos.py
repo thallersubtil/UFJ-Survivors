@@ -194,36 +194,214 @@ class FaiscaExplosao(Efeito):
         tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
 
 
-class AuraSSJ(Efeito):
-    """Aura dourada do Super Saiyajin, desenhada logo atrás do herói."""
+class FaiscaDeImpacto(EfeitoAnimado):
+    """A faísca do golpe acertando, na cor da classe (por enquanto a do Otaku)."""
 
-    camada = 1
+    PASTA_SPRITE = "faisca_otaku"
+    DURACAO = 0.18
 
-    CORES = {1: ((255, 210, 60), (255, 236, 120)), 2: ((255, 190, 40), (255, 250, 170)),
-             3: ((255, 150, 30), (255, 255, 220))}
+    def __init__(self, posicao):
+        super().__init__(pygame.Vector2(posicao), self.DURACAO, 32)
 
-    def __init__(self, dono, duracao, nivel=1):
-        super().__init__(dono.posicao, duracao)
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (255, 230, 245), (round(c.x), round(c.y)), max(2, round(10 * (1 - self.fracao))))
+
+
+class PulsoDeCura(EfeitoAnimado):
+    """O anel de cura que se abre no chão em volta do aluno (Omae wa Mou Shindeiru), do tamanho do alcance."""
+
+    PASTA_SPRITE = "pulso_otaku"
+    camada = 0
+    DURACAO = 0.5
+
+    def __init__(self, dono, raio):
+        super().__init__(pygame.Vector2(dono.posicao), self.DURACAO, raio)
         self.dono = dono
-        self.nivel = nivel           # SSJ, SSJ2, SSJ3: a aura cresce e clareia
 
     def ao_atualizar(self, dt, jogo):
-        self.posicao = self.dono.posicao - pygame.Vector2(0, 0.5)
+        self.posicao = pygame.Vector2(self.dono.posicao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def altura_do_quadro(self):
+        """O anel tem a largura do alcance (2 x raio); a altura segue a proporção da arte."""
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get(self.ANIMACAO)
+        if animacao is None:
+            return self.raio
+        primeiro = animacao.quadros[0]
+        return self.raio * 2 * primeiro.get_height() / primeiro.get_width()
+
+    ACHATAMENTO = 0.17            # meia altura do anel no chão, como fração da largura (a base da arte é a borda dele)
+    PES = 30                      # do centro do aluno até os pés
 
     def desenhar(self, tela, camera):
-        c = camera.para_tela(self.dono.posicao)
-        largura, altura = 70 + 14 * (self.nivel - 1), 96 + 18 * (self.nivel - 1)
-        corpo, chamas = self.CORES.get(self.nivel, self.CORES[3])
-        sup = pygame.Surface((largura + 20, altura + 30), pygame.SRCALPHA)
-        base = pygame.Vector2(sup.get_width() / 2, sup.get_height() - 6)
-        brilho = 0.85 + 0.15 * math.sin(self.tempo * 25)
-        pygame.draw.ellipse(sup, (*corpo, int(70 * brilho)), (10, 20, largura, altura))
-        for i in range(7):
-            x = 14 + i * (largura - 8) / 6
-            topo = 8 + 10 * (1 + math.sin(self.tempo * 18 + i * 1.7))
-            pygame.draw.polygon(sup, (*chamas, int(110 * brilho)),
-                                [(x - 7, base.y - 20), (x, topo), (x + 7, base.y - 20)])
-        tela.blit(sup, sup.get_rect(midbottom=(round(c.x), round(c.y + 34))))
+        """O anel fica no chão, em volta dos pés do aluno (as luzes sobem acima dele), e não na altura do corpo."""
+        imagem = self.quadro(self.altura_do_quadro())
+        if imagem is None:
+            self.desenhar_simples(tela, camera)
+            return
+        pes = camera.para_tela(self.posicao + (0, self.PES))
+        base = pes.y + imagem.get_width() * self.ACHATAMENTO
+        tela.blit(imagem, imagem.get_rect(midbottom=(round(pes.x), round(base))))
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        pygame.draw.ellipse(tela, (255, 120, 210), pygame.Rect(0, 0, self.raio * 2, self.raio).move(
+            round(c.x - self.raio), round(c.y - self.raio / 2)), 3)
+
+
+class MiraDoDestino(EfeitoAnimado):
+    """A mira violeta que se fecha sobre o inimigo que cai na hora (Omae wa Mou Shindeiru) e o corta em rosa."""
+
+    PASTA_SPRITE = "mira_otaku"
+    DURACAO = 0.35
+
+    def __init__(self, posicao):
+        super().__init__(pygame.Vector2(posicao) - (0, 16), self.DURACAO, 32)
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (140, 60, 210), (round(c.x), round(c.y)), 16, 3)
+
+
+class EntradaDoEspecial(Efeito):
+    """O pop-up de todo especial, no estilo chuunibyou: um painel escuro inclinado entra rasgando pela esquerda, com
+    um círculo mágico girando atrás da arte da classe (a cabeça escapa por cima do painel) e o nome do especial
+    inclinado, com brilho e um "!". Ocupa só um canto da tela e some sozinho; desenhado sem câmera."""
+
+    camada = 6
+    DURACAO = 1.25
+    ENTRAR, SAIR = 0.16, 0.95          # segundos: termina de entrar / começa a sair
+    ALTURA_DA_ARTE = 230
+    LARGURA_DO_PAINEL, ALTURA_DO_PAINEL = 430, 140
+    INCLINACAO = 46                    # px que o painel avança no topo em relação à base
+    BASE_NA_TELA = 0.66                # base do painel (fração da altura da tela)
+
+    def __init__(self, dono, nome):
+        super().__init__(pygame.Vector2(dono.posicao), self.DURACAO)
+        self.arte = dono.ARTE_DO_ESPECIAL or dono.RETRATO
+        self.nome = nome
+        self.cor = dono.COR
+
+    def esta_visivel(self, camera):
+        return True
+
+    def desenho_da_arte(self):
+        return Recursos.imagem(self.arte, self.ALTURA_DA_ARTE) if self.arte else None
+
+    def desenhar(self, tela, camera):
+        t = self.tempo
+        entra = 1 - (1 - min(1.0, t / self.ENTRAR)) ** 3                       # entra rápido e freia
+        sai = max(0.0, (t - self.SAIR) / (self.DURACAO - self.SAIR)) ** 2
+        forca = max(0.0, 1 - sai)
+        x = round(-self.LARGURA_DO_PAINEL + (self.LARGURA_DO_PAINEL - 20) * entra - 300 * sai)
+        base = round(tela.get_height() * self.BASE_NA_TELA)
+        topo = base - self.ALTURA_DO_PAINEL
+        self._desenhar_circulo(tela, (x + 150, topo - 6), forca)
+        self._desenhar_painel(tela, x, topo, base, forca)
+        arte = self.desenho_da_arte()
+        if arte is not None:
+            tela.blit(arte, arte.get_rect(bottomleft=(x + 40, base - 4)))
+        self._desenhar_nome(tela, (x + 262, topo + 22), forca)
+
+    def _desenhar_painel(self, tela, x, topo, base, forca):
+        """Paralelogramo escuro com borda dupla na cor da classe e riscos de velocidade."""
+        largura, inclina = self.LARGURA_DO_PAINEL, self.INCLINACAO
+        cantos = [(x, base), (x + inclina, topo), (x + largura + inclina, topo), (x + largura, base)]
+        sup = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+        pygame.draw.polygon(sup, (14, 6, 22, round(225 * forca)), cantos)
+        for k in range(5):                                       # riscos de velocidade dentro do painel
+            y = topo + 18 + k * 26
+            comeco = x + inclina * (base - y) / self.ALTURA_DO_PAINEL
+            pygame.draw.line(sup, (*self.cor, round(60 * forca)), (comeco + 20 + k * 37, y),
+                             (comeco + 150 + k * 37, y), 2)
+        pygame.draw.polygon(sup, (*self.cor, round(255 * forca)), cantos, 4)
+        externos = [(cx + dx, cy + dy) for (cx, cy), (dx, dy) in zip(cantos, ((-8, 8), (-6, -8), (8, -8), (8, 8)))]
+        pygame.draw.polygon(sup, (255, 255, 255, round(170 * forca)), externos, 2)
+        tela.blit(sup, (0, 0))
+
+    def _desenhar_circulo(self, tela, centro, forca):
+        """Círculo mágico na cor da classe, girando atrás da arte."""
+        raio = 150
+        sup = pygame.Surface((raio * 2 + 8, raio * 2 + 8), pygame.SRCALPHA)
+        meio = pygame.Vector2(raio + 4, raio + 4)
+        alfa = round(235 * forca)
+        giro = self.tempo * 90
+        pygame.draw.circle(sup, (*self.cor, alfa // 4), meio, raio)
+        pygame.draw.circle(sup, (*self.cor, alfa), meio, raio, 4)
+        pygame.draw.circle(sup, (*self.cor, alfa), meio, raio - 16, 2)
+        pygame.draw.circle(sup, (255, 255, 255, alfa // 2), meio, raio * 0.45, 2)
+        pontas = [meio + pygame.Vector2(raio - 16, 0).rotate(giro + k * 72) for k in range(5)]
+        for k in range(5):                                       # estrela riscada de uma ponta à segunda seguinte
+            pygame.draw.line(sup, (*self.cor, alfa), pontas[k], pontas[(k + 2) % 5], 2)
+        for k in range(24):                                      # marquinhas na borda
+            rumo = pygame.Vector2(1, 0).rotate(-giro * 1.5 + k * 15)
+            pygame.draw.line(sup, (*self.cor, alfa), meio + rumo * (raio - 12), meio + rumo * (raio - 4), 2)
+        tela.blit(sup, sup.get_rect(center=centro))
+
+    def _desenhar_nome(self, tela, ponto, forca):
+        """O nome do especial inclinado, branco com brilho na cor da classe, e um "!" afiado."""
+        fonte = Recursos.fonte(38)
+        texto = self.nome.upper()
+        largura = fonte.size(texto)[0] + 40
+        sup = pygame.Surface((largura + 20, 70), pygame.SRCALPHA)
+        brilho = fonte.render(texto, True, self.cor)
+        for dx, dy in ((-3, 0), (3, 0), (0, -3), (0, 3), (-2, -2), (2, 2), (-2, 2), (2, -2)):
+            sup.blit(brilho, (10 + dx, 12 + dy))
+        sup.blit(fonte.render(texto, True, (255, 255, 255)), (10, 12))
+        marca = Recursos.fonte(50).render("!", True, self.cor)
+        sup.blit(marca, (largura - 14, 4))
+        pygame.draw.line(sup, (*self.cor, 255), (6, 58), (largura, 58), 3)        # risco embaixo do nome
+        sup = pygame.transform.rotate(sup, 8)
+        sup.set_alpha(round(255 * forca))
+        tela.blit(sup, ponto)
+
+
+class EstouroDeSpoiler(EfeitoAnimado):
+    """O spoiler do Otaku: um balão violeta com "!" que estoura no inimigo e o fere uma vez. Se matar, chama
+    `ao_eliminar` (o Spoiler adianta o especial)."""
+
+    PASTA_SPRITE = "spoiler"
+    camada = 3
+    DURACAO = 0.4
+    RAIO = 34
+    COR = (150, 60, 200)
+
+    def __init__(self, alvo, dano, ao_eliminar=None):
+        super().__init__(pygame.Vector2(alvo.posicao), self.DURACAO, self.RAIO)
+        self.alvo = alvo
+        self.dano = dano
+        self.ao_eliminar = ao_eliminar
+        self._feriu = False
+
+    def ao_atualizar(self, dt, jogo):
+        if self._feriu:
+            return
+        self._feriu = True
+        if self.alvo.ativo and jogo.causar_dano(self.alvo, self.dano) and self.ao_eliminar is not None:
+            self.ao_eliminar()
+
+    def altura_do_quadro(self):
+        return 84
+
+    def desenhar_simples(self, tela, camera):
+        centro = camera.para_tela(self.posicao)
+        f = self.fracao
+        raio = round(self.RAIO * (0.4 + 0.6 * f))
+        sup = pygame.Surface((raio * 2 + 8, raio * 2 + 8), pygame.SRCALPHA)
+        meio = (raio + 4, raio + 4)
+        alfa = round(230 * (1 - f))
+        pygame.draw.circle(sup, (40, 10, 60, alfa // 2), meio, raio)
+        pygame.draw.circle(sup, (*self.COR, alfa), meio, raio, 4)
+        for i in range(6):                                 # raios curtos saindo do estouro
+            rumo = pygame.Vector2(1, 0).rotate(i * 60 + 30 * f)
+            pygame.draw.line(sup, (230, 190, 255, alfa), meio + rumo * raio * 0.5, meio + rumo * raio, 3)
+        tela.blit(sup, sup.get_rect(center=(round(centro.x), round(centro.y))))
+        marca = Recursos.fonte(18).render("!", True, (240, 210, 255))
+        marca.set_alpha(alfa)
+        tela.blit(marca, marca.get_rect(center=(round(centro.x), round(centro.y))))
 
 
 class RaioZoltraak(Efeito):

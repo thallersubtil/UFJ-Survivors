@@ -14,6 +14,13 @@ class ReageAoJogo:
     def ao_acertar(self, inimigo, jogador, jogo):
         """O aluno acabou de acertar um inimigo (antes de saber se ele morreu)."""
 
+    def ao_acertar_com_a_arma_inicial(self, inimigo, jogador, jogo):
+        """A arma inicial (exclusiva da classe) acabou de acertar um inimigo."""
+
+    def multiplicar_dano(self, dano, inimigo, jogador):
+        """O dano de um golpe do aluno neste inimigo, depois deste item ou habilidade dizer o seu."""
+        return dano
+
     def ao_critico(self, inimigo, jogador, jogo):
         """O golpe no inimigo foi crítico."""
 

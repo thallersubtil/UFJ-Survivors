@@ -12,39 +12,39 @@ from jogo.armas.fusca import FuscaAzul
 from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
-from jogo.jogador.especiais import (Calourada, Lotacao, RevisaoParaProva, SuperSaiyajin, TelaAzul, ViradaDeNoite,
-                                    Zoltraak)
-from jogo.jogador.habilidades import (Bis, Buzina, Cafeinado, CaronaSolidaria, CarroLotado, Combo, Compilar,
-                                      FichaDePersonagem, FramePerfect, Gabarito, HorarioDeAtendimento, HypeDoShow,
-                                      LacoDeRepeticao, PerdidoNoCampus, PlantaoDeDuvidas, Reflexo, RolagemDeIniciativa,
-                                      SedeDeAprender, TesteDeResistencia, VeteranoCamarada, Wotagei)
+from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, Stand, TelaAzul, ViradaDeNoite, Zoltraak
+from jogo.jogador.habilidades import (Buzina, Cafeinado, CaronaSolidaria, CarroLotado, Combo, Compilar, FichaDePersonagem,
+                                      FramePerfect, Gabarito, HorarioDeAtendimento, LacoDeRepeticao, OmaeWaMouShindeiru,
+                                      PerdidoNoCampus, PlantaoDeDuvidas, PrimeiraFila, Reflexo, RolagemDeIniciativa,
+                                      SedeDeAprender, Spoiler, TesteDeResistencia, VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
 
 class Otaku(Jogador):
     NOME = "Otaku"
-    DESCRICAO = "Resistente e lento. Fã de carteirinha: agita o lightstick e o show esquenta."
+    COR = (255, 79, 180)
+    ARTE_DO_ESPECIAL = "especiais/otaku.png"
+    DESCRICAO = "Resistente e lento. Arremessa lightsticks e chama o seu Stand."
     VIDA = 80
     VELOCIDADE = 180
     IMAGEM = "sprites/otaku.png"
     PASTA_SPRITE = "otaku"
     RETRATO = "retratos/otaku.png"
     ROSTO = "rostos/otaku.png"
-    PASTA_TRANSFORMADO = "otaku_ssj"
-    IMAGEM_TRANSFORMADO = "sprites/otaku_ssj.png"
 
     def criar_arma_inicial(self):
         return Lightstick()
 
     def criar_habilidades(self):
-        return [Wotagei(), Bis(), HypeDoShow()]
+        return [Spoiler(), OmaeWaMouShindeiru(), PrimeiraFila()]
 
     def criar_especial(self):
-        return SuperSaiyajin()
+        return Stand()
 
 
 class Programador(Jogador):
     NOME = "Programador"
+    COR = (70, 220, 110)
     DESCRICAO = "Ágil e frágil. Vira a noite atirando código à base de café."
     VIDA = 50
     VELOCIDADE = 230
@@ -65,6 +65,7 @@ class Programador(Jogador):
 
 class MestreDeRPG(Jogador):
     NOME = "Mestre de RPG"
+    COR = (150, 80, 230)
     DESCRICAO = "Equilibrado. O especial volta logo."
     VIDA = 60
     VELOCIDADE = 205
@@ -85,6 +86,7 @@ class MestreDeRPG(Jogador):
 
 class Monitor(Jogador):
     NOME = "Monitor"
+    COR = (225, 50, 60)
     DESCRICAO = "Paciente. Marca os erros com um X e se cuida sozinho."
     VIDA = 60
     VELOCIDADE = 200
@@ -105,6 +107,7 @@ class Monitor(Jogador):
 
 class Gamer(Jogador):
     NOME = "Gamer"
+    COR = (60, 150, 255)
     DESCRICAO = "Rápido e frágil. Vive rolando e trava o jogo dos inimigos."
     VIDA = 55
     VELOCIDADE = 235
@@ -125,6 +128,7 @@ class Gamer(Jogador):
 
 class Calouro(Jogador):
     NOME = "Calouro"
+    COR = (250, 200, 40)
     DESCRICAO = "Começa fraco, mas aprende rápido."
     VIDA = 60
     VELOCIDADE = 215
@@ -164,6 +168,7 @@ class Calouro(Jogador):
 
 class CaraDaCarona(Jogador):
     NOME = "Cara da Carona"
+    COR = (40, 110, 220)
     DESCRICAO = "Todo mundo quer carona. O Fusca vem junto."
     VIDA = 65
     VELOCIDADE = 195

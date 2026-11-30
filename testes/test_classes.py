@@ -8,10 +8,10 @@ from jogo.armas.teclado import TecladoMecanico
 from jogo.armas.dado import DadoDeVinteLados
 from jogo.inimigos.bug import Bug
 from jogo.jogador.classes import CLASSES, MestreDeRPG, Otaku, Programador
-from jogo.jogador.especiais import SuperSaiyajin, ViradaDeNoite, Zoltraak
+from jogo.jogador.especiais import Stand, ViradaDeNoite, Zoltraak
 from jogo.jogador.habilidade import Habilidade
-from jogo.jogador.habilidades import (Bis, Cafeinado, Compilar, FichaDePersonagem, HypeDoShow, LacoDeRepeticao,
-                                      RolagemDeIniciativa, TesteDeResistencia, Wotagei)
+from jogo.jogador.habilidades import (Cafeinado, Compilar, FichaDePersonagem, LacoDeRepeticao, OmaeWaMouShindeiru,
+                                      PrimeiraFila, RolagemDeIniciativa, Spoiler, TesteDeResistencia)
 
 
 def test_habilidade_e_abstrata():
@@ -20,7 +20,7 @@ def test_habilidade_e_abstrata():
 
 
 @pytest.mark.parametrize("classe, arma, habilidades, especial", [
-    (Otaku, Lightstick, (Wotagei, Bis, HypeDoShow), SuperSaiyajin),
+    (Otaku, Lightstick, (Spoiler, OmaeWaMouShindeiru, PrimeiraFila), Stand),
     (Programador, TecladoMecanico, (LacoDeRepeticao, Cafeinado, Compilar), ViradaDeNoite),
     (MestreDeRPG, DadoDeVinteLados, (RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia), Zoltraak),
 ])
@@ -42,17 +42,8 @@ def test_classes_tem_nome_descricao_e_tres_habilidades():
             assert h.NOME and h.DESCRICAO and h.ICONE and len(h.MELHORIAS) == h.NIVEL_MAXIMO - 1
 
 
-def test_wotagei_da_critico_e_cresce_com_a_carta():
-    j = Otaku((0, 0))
-    assert j.chance_critico == 0
-    wotagei = j.habilidades_da_classe[0]
-    j.adicionar_habilidade(wotagei)
-    primeiro = j.chance_critico
-    j.subir_nivel_habilidade(wotagei)
-    assert j.chance_critico > primeiro > 0
-
-
-def test_outras_classes_nao_tem_critico():
+def test_classes_comecam_sem_critico():
+    assert Otaku((0, 0)).chance_critico == 0
     assert Programador((0, 0)).chance_critico == 0
     assert MestreDeRPG((0, 0)).chance_critico == 0
 
@@ -102,13 +93,6 @@ def test_especial_do_programador_enche_a_garrafa_e_nao_mexe_na_recarga_das_armas
     assert j.especial.garrafa.municao == j.especial.garrafa.capacidade
     assert not j.especial.pronto
     assert j.multiplicador_recarga == j.mult_recarga
-
-
-def test_otaku_vira_super_saiyajin_no_especial(jogo_limpo):
-    jogo = jogo_limpo(Otaku)
-    jogo.jogador.usar_especial(jogo)
-    assert jogo.jogador.tem_bonus("ssj")
-    assert jogo.jogador.multiplicador_dano == pytest.approx(SuperSaiyajin.DANO[0])
 
 
 def test_cartas_de_nivel_funcionam_com_todas_as_classes(jogo_limpo):

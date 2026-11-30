@@ -4,9 +4,8 @@ Números de partida: o balanceamento (marco M5 do plano do semestre) ajusta. Cad
 assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 """
 
-from jogo.ajudantes.golpes import NotaMusical
 from jogo.config import Cor
-from jogo.efeitos import OndaDoGrito, TextoFlutuante
+from jogo.efeitos import EstouroDeSpoiler, OndaDoGrito, MiraDoDestino, PulsoDeCura, TextoFlutuante
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
@@ -43,112 +42,82 @@ class HabilidadeComRelogio(Habilidade):
 
 # ---------------------------------------------------------------- Otaku
 
-class Wotagei(Habilidade):
-    """A dança do lightstick: o fã acerta no tempo certo, e cada acerto crítico vira música."""
-    NOME = "Wotagei"
+class Spoiler(Habilidade):
+    """Kit da Mio (Omen): quem leva o lightstick pode levar um spoiler junto. Spoiler que mata adianta o especial."""
+    NOME = "Spoiler"
     ICONE = "icones/instinto_otaku.png"
-    CHANCE = (0.08, 0.16, 0.25)
-    INTERVALO_DAS_NOTAS = 0.25       # no máximo 4 notas por segundo
-    DANO_DA_NOTA = (8, 12, 16)
-    VELOCIDADE_DA_NOTA = 460
-    ALCANCE_DA_NOTA = 380
-    DESCRICAO = "8% de chance de crítico (dano em dobro); cada crítico solta uma nota musical no inimigo mais perto."
-    MELHORIAS = ("16% de chance de crítico; notas mais fortes.", "25% de chance de crítico; notas ainda mais fortes.")
+    CHANCE = (0.10, 0.15, 0.20)
+    DANO = (14, 18, 21)              # 200/250/300% do lightstick no nível 1
+    ESPERA = 1 / 6                   # no máximo um spoiler a cada 10 quadros
+    ADIANTA_O_ESPECIAL = 1.0         # segundos a menos na recarga do especial a cada eliminação por spoiler
+    DESCRICAO = "Cada acerto do lightstick tem 10% de chance de soltar um spoiler, que fere o inimigo; " \
+                "eliminar com spoiler adianta o especial em 1 s."
+    MELHORIAS = ("15% de chance; spoiler mais forte.", "20% de chance; spoiler ainda mais forte.")
 
     def __init__(self):
         super().__init__()
         self._espera = 0.0
 
     def aplicar(self, jogador):
-        jogador.chance_critico += self.valor(self.CHANCE)
+        """Nada fixo: o efeito vem dos acertos do lightstick."""
 
     def atualizar(self, dt, jogador, jogo):
         self._espera = max(0.0, self._espera - dt)
 
-    def ao_critico(self, inimigo, jogador, jogo):
-        if self._espera > 0:
+    def ao_acertar_com_a_arma_inicial(self, inimigo, jogador, jogo):
+        if self._espera > 0 or not inimigo.ativo or jogo.rng.random() >= jogador.chance(self.valor(self.CHANCE)):
             return
-        alvo = jogo.inimigo_mais_proximo(inimigo.posicao, self.ALCANCE_DA_NOTA, excluir=inimigo)
-        if alvo is None:
-            return
-        rumo = alvo.posicao - inimigo.posicao
-        if rumo.length_squared() == 0:
-            return
-        self._espera = self.INTERVALO_DAS_NOTAS
-        dano = self.valor(self.DANO_DA_NOTA) * jogador.multiplicador_dano
-        jogo.adicionar(NotaMusical(inimigo.posicao, rumo.normalize() * self.VELOCIDADE_DA_NOTA, dano, perfuracao=1, raio=9))
+        self._espera = self.ESPERA
+        jogo.adicionar(EstouroDeSpoiler(inimigo, self.valor(self.DANO) * jogador.multiplicador_dano,
+                                        lambda: jogador.especial.adiantar_segundos(self.ADIANTA_O_ESPECIAL)))
 
 
-class Bis(Habilidade):
-    """O show não pode acabar assim: a plateia pede bis e o fã volta ao palco."""
-    NOME = "Bis!"
+class OmaeWaMouShindeiru(HabilidadeComRelogio):
+    """Kit da Mio (Mama): de tempos em tempos, quem está em volta cura o aluno, e um ou outro já estava morto."""
+    NOME = "Omae wa Mou Shindeiru"
     ICONE = "icones/armadura_de_roteiro.png"
-    INVENCIVEL = (2.0, 3.0, 4.0)
-    RECARGA = (90.0, 75.0, 60.0)
-    RAIO = 280
-    DANO = 30
-    EMPURRAO = 420
-    DESCRICAO = ("O golpe que te derrubaria deixa 1 de vida e 2 s invencível, e a plateia grita BIS: uma onda empurra "
-                 "e fere quem está em volta. Volta em 90 s.")
-    MELHORIAS = ("3 s invencível; volta em 75 s.", "4 s invencível; volta em 60 s.")
-
-    def __init__(self):
-        super().__init__()
-        self.espera = 0.0
+    INTERVALO_DE_CONFERENCIA = 4.0
+    RAIO = (100, 125, 150)
+    CURA_POR_INIMIGO = 0.01
+    CURA_MAXIMA = (0.10, 0.20, 0.30)
+    CHANCE_DE_MORTE = 0.03           # cada inimigo comum em volta, a cada 4 s
+    DESCRICAO = "A cada 4 s, cura 1% da vida por inimigo a até 100 px (até 10%); cada inimigo comum ali tem 3% de " \
+                "chance de cair na hora."
+    MELHORIAS = ("Alcance de 125 px; cura até 20%.", "Alcance de 150 px; cura até 30%.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o efeito está em `ao_ser_atingido`."""
+        """Nada fixo: o efeito vem a cada 4 s."""
 
-    def atualizar(self, dt, jogador, jogo):
-        self.espera = max(0.0, self.espera - dt)
-
-    def ao_ser_atingido(self, dano, jogador, jogo):
-        if self.espera > 0 or dano < jogador.vida:
-            return dano
-        self.espera = self.valor(self.RECARGA)
-        jogador.invencivel = max(jogador.invencivel, self.valor(self.INVENCIVEL))
-        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
-            empurrao = inimigo.posicao - jogador.posicao
-            jogo.causar_dano(inimigo, self.DANO * self._nivel * jogador.multiplicador_dano, empurrao)
-            inimigo.empurrar(empurrao, self.EMPURRAO)
-        jogo.adicionar(OndaDoGrito(jogador, self.RAIO))
-        avisar(jogo, jogador, "BIS! BIS! BIS!", (255, 120, 200), 24)
-        return max(0.0, jogador.vida - 1)
+    def conferir(self, jogador, jogo):
+        perto = [i for i in jogo.inimigos_proximos(jogador.posicao, self.valor(self.RAIO)) if i.ALVO_DA_MIRA]
+        if not perto:
+            return
+        jogador.curar(jogador.vida_maxima * min(self.valor(self.CURA_MAXIMA), self.CURA_POR_INIMIGO * len(perto)))
+        jogo.adicionar(PulsoDeCura(jogador, self.valor(self.RAIO)))
+        for inimigo in perto:
+            if inimigo.MORTE_INSTANTANEA and jogo.rng.random() < jogador.chance(self.CHANCE_DE_MORTE):
+                avisar(jogo, inimigo, "NANI?!", (255, 120, 200), 18)
+                jogo.adicionar(MiraDoDestino(inimigo.posicao))
+                jogo.causar_dano(inimigo, inimigo.vida * 2)
 
 
-class HypeDoShow(Habilidade):
-    """Quanto mais o show esquenta, mais forte o fã: o hype sobe a cada inimigo derrubado e esfria quando para."""
-    NOME = "Hype do Show"
+class PrimeiraFila(Habilidade):
+    """Kit da Mio (Cheerful Laugh): na primeira fila do show, quem chega perto apanha muito mais."""
+    NOME = "Primeira Fila"
     ICONE = "icones/poder_da_amizade.png"
-    POR_ELIMINACAO = 0.01
-    MAXIMO = (0.20, 0.30, 0.40)
-    ESFRIA_DEPOIS = 3.0              # segundos sem eliminar até o hype começar a cair
-    ESFRIA_POR_SEGUNDO = 0.10
-    DESCRICAO = "Cada inimigo eliminado dá +1% de dano, até +20%. Depois de 3 s sem eliminar, o hype esfria."
-    MELHORIAS = ("Hype até +30%.", "Hype até +40%.")
-
-    def __init__(self):
-        super().__init__()
-        self.hype = 0.0
-        self._sem_eliminar = 0.0
+    DISTANCIA = 150
+    BONUS = (1.0, 1.5, 2.0)          # dano a mais em quem está colado; cai com a distância até 150 px
+    DESCRICAO = "Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +110% colados."
+    MELHORIAS = ("Até +165% colados.", "Até +220% colados.")
 
     def aplicar(self, jogador):
-        """Nada fixo: o bônus segue o hype."""
+        """Nada fixo: o bônus depende da distância de cada inimigo."""
 
-    def ao_eliminar(self, inimigo, jogador, jogo):
-        self.hype = min(self.valor(self.MAXIMO), self.hype + self.POR_ELIMINACAO)
-        self._sem_eliminar = 0.0
-
-    def atualizar(self, dt, jogador, jogo):
-        self._sem_eliminar += dt
-        if self._sem_eliminar > self.ESFRIA_DEPOIS:
-            self.hype = max(0.0, self.hype - self.ESFRIA_POR_SEGUNDO * dt)
-        if self.hype > 0:
-            jogador.adicionar_bonus(BonusTemporario("hype", "dano", 1 + self.hype, 0.2))
-
-    @property
-    def contador(self):
-        return f"HYPE +{round(self.hype * 100)}%"
+    def multiplicar_dano(self, dano, inimigo, jogador):
+        distancia = inimigo.posicao.distance_to(jogador.posicao)
+        if distancia >= self.DISTANCIA:
+            return dano
+        return dano * (1 + (1.1 - distancia / self.DISTANCIA) * self.valor(self.BONUS))
 
 
 # ---------------------------------------------------------------- Programador
@@ -565,7 +534,7 @@ class CarroLotado(HabilidadeComRelogio):
             jogador.adicionar_bonus(BonusTemporario("lotado", "dano", 1 + bonus, self.INTERVALO_DE_CONFERENCIA + 0.2))
 
 
-HABILIDADES = (Wotagei, Bis, HypeDoShow, LacoDeRepeticao, Cafeinado, Compilar,
+HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, LacoDeRepeticao, Cafeinado, Compilar,
                RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia, PlantaoDeDuvidas, Gabarito,
                HorarioDeAtendimento, Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
                CaronaSolidaria, Buzina, CarroLotado)

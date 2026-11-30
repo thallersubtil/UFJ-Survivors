@@ -6,7 +6,6 @@ import pytest
 
 from jogo.ajudantes.ajudantes import Veterano
 from jogo.coletaveis.coletaveis import Nota
-from jogo.inimigos.bug import Bug
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, Calouro, CaraDaCarona, Gamer, MestreDeRPG, Monitor, Otaku, Programador
 from jogo.jogador.especiais import ZonaDeRevisao
@@ -81,67 +80,92 @@ def test_sorteio_de_cartas_ate_o_fim_com_todas_as_classes(jogo_limpo):
 
 # ---------------------------------------------------------------- Otaku
 
-def test_wotagei_solta_nota_no_critico_sem_virar_chuva(jogo_limpo):
-    from jogo.ajudantes.golpes import NotaMusical
+def test_spoiler_sai_no_acerto_do_lightstick_e_adianta_o_especial_quando_mata(jogo_limpo):
+    from jogo.efeitos import EstouroDeSpoiler
     jogo = jogo_limpo(Otaku)
-    jogo.jogador.armas = []
-    wotagei = pegar(jogo, 0)
-    alvo, vizinho = colocar(jogo, (200, 0), escala=50), colocar(jogo, (320, 0), escala=50)
-    jogo.rng.random = lambda: 0.0                  # todo golpe é crítico
-    for _ in range(5):
-        jogo.causar_dano(alvo, 1)
-    jogo._incorporar_novas()
-    notas = [e for e in jogo.entidades if isinstance(e, NotaMusical)]
-    assert len(notas) == 1                         # uma nota por vez: espera INTERVALO_DAS_NOTAS
-    assert notas[0].velocidade.x > 0 and vizinho.ativo
-    primeira = notas[0]
-    rodar(jogo, wotagei.INTERVALO_DAS_NOTAS + 0.05)     # passada a espera, o próximo crítico solta outra
-    jogo.causar_dano(alvo, 1)
-    jogo._incorporar_novas()
-    assert any(isinstance(e, NotaMusical) and e is not primeira for e in jogo.entidades)
-
-
-def test_bis_segura_o_golpe_fatal_uma_vez_e_empurra_quem_esta_perto(jogo_limpo):
-    jogo = jogo_limpo(Otaku)
-    jogo.jogador.armas = []
-    bis = pegar(jogo, 1)
     heroi = jogo.jogador
-    perto = colocar(jogo, (100, 0), escala=50)
-    vida_antes = perto.vida
-    assert jogo.ferir_jogador(heroi.vida * 10) is True
-    assert heroi.vida == 1 and heroi.invencivel >= bis.INVENCIVEL[0]
-    assert perto.vida < vida_antes and perto.empurrao.x > 0
-    heroi.invencivel = 0
-    jogo.ferir_jogador(heroi.vida * 10)
-    assert not heroi.esta_vivo                     # ainda na recarga: o segundo golpe derruba
+    spoiler = pegar(jogo, 0)
+    alvo = colocar(jogo, (100, 0))
+    heroi.especial.cargas = 0
+    heroi.especial.restante = heroi.especial.RECARGA
+    jogo.rng.random = lambda: 0.0                  # o spoiler sai sempre
+    heroi.avisar_acerto_da_arma_inicial(alvo, jogo)
+    heroi.avisar_acerto_da_arma_inicial(alvo, jogo)      # dentro da espera: um só
+    jogo._incorporar_novas()
+    estouros = [e for e in jogo.entidades if isinstance(e, EstouroDeSpoiler)]
+    assert len(estouros) == 1
+    estouros[0].atualizar(1 / 60, jogo)            # o bug não aguenta: morre pelo spoiler
+    assert not alvo.ativo
+    assert heroi.especial.restante == pytest.approx(heroi.especial.RECARGA - spoiler.ADIANTA_O_ESPECIAL)
 
 
-def test_hype_sobe_com_eliminacoes_tem_teto_e_esfria(jogo_limpo):
+def test_spoiler_nao_sai_de_outras_armas(jogo_limpo):
+    from jogo.efeitos import EstouroDeSpoiler
     jogo = jogo_limpo(Otaku)
-    jogo.jogador.armas = []
-    hype = pegar(jogo, 2)
+    pegar(jogo, 0)
+    jogo.rng.random = lambda: 0.0
+    alvo = colocar(jogo, (100, 0), escala=50)
+    jogo.causar_dano(alvo, 1)                      # um golpe qualquer, sem ser do lightstick
+    jogo._incorporar_novas()
+    assert not any(isinstance(e, EstouroDeSpoiler) for e in jogo.entidades)
+
+
+def test_omae_wa_mou_shindeiru_cura_por_inimigo_perto_e_derruba_comuns(jogo_limpo):
+    jogo = jogo_limpo(Otaku)
     heroi = jogo.jogador
-    for _ in range(50):
-        hype.ao_eliminar(None, heroi, jogo)
-    rodar(jogo, 0.1)
-    assert hype.hype == pytest.approx(hype.MAXIMO[0])
-    assert heroi.multiplicador("dano") == pytest.approx(1 + hype.MAXIMO[0])
-    assert hype.contador == "HYPE +20%"
-    rodar(jogo, hype.ESFRIA_DEPOIS + 1)
-    assert 0 < hype.hype < hype.MAXIMO[0]
-    rodar(jogo, 5)
-    assert hype.hype == 0 and not heroi.tem_bonus("hype")
+    heroi.armas = []
+    omae = pegar(jogo, 1)
+    comuns = [colocar(jogo, (30 + 10 * i, 0), escala=50) for i in range(5)]
+    tia = colocar(jogo, (60, 20), "tia_da_cantina")
+    heroi.vida = heroi.vida_maxima / 2
+    jogo.rng.random = lambda: 0.0                  # todos os comuns caem; a tia não
+    omae.conferir(heroi, jogo)
+    assert heroi.vida == pytest.approx(heroi.vida_maxima * (0.5 + 0.06))     # 6 inimigos perto: 6%
+    assert not any(c.ativo for c in comuns) and tia.ativo
 
 
-def test_super_saiyajin_sobe_de_nivel_a_cada_uso(jogo_limpo):
+def test_omae_wa_mou_shindeiru_tem_teto_de_cura(jogo_limpo):
     jogo = jogo_limpo(Otaku)
-    heroi, ssj = jogo.jogador, jogo.jogador.especial
-    danos = []
-    for _ in range(4):
-        ssj.cargas = 1
-        heroi.usar_especial(jogo)
-        danos.append(heroi.multiplicador("dano"))
-    assert danos == [*ssj.DANO, ssj.DANO[-1]] and ssj.nivel == 3
+    heroi = jogo.jogador
+    heroi.armas = []
+    omae = pegar(jogo, 1)
+    for i in range(20):
+        colocar(jogo, (20 + i * 3, 0), escala=50)
+    heroi.vida = 1
+    jogo.rng.random = lambda: 0.99                 # ninguém cai
+    omae.conferir(heroi, jogo)
+    assert heroi.vida == pytest.approx(1 + heroi.vida_maxima * omae.CURA_MAXIMA[0])
+
+
+def test_primeira_fila_bate_mais_forte_em_quem_esta_perto(jogo_limpo):
+    jogo = jogo_limpo(Otaku)
+    heroi = jogo.jogador
+    heroi.armas = []
+    fila = pegar(jogo, 2)
+    colado, meio, longe = colocar(jogo, (0, 0), escala=50), colocar(jogo, (75, 0), escala=50), colocar(jogo, (200, 0), escala=50)
+    assert heroi.dano_contra(10, colado) == pytest.approx(10 * (1 + 1.1 * fila.BONUS[0]))
+    assert heroi.dano_contra(10, meio) == pytest.approx(10 * (1 + 0.6 * fila.BONUS[0]))
+    assert heroi.dano_contra(10, longe) == 10
+
+
+def test_stand_soca_a_frente_e_protege(jogo_limpo):
+    from jogo.jogador.especiais import PunhosDoStand
+    jogo = jogo_limpo(Otaku)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.olhando_esquerda = False
+    frente, atras = colocar(jogo, (90, 0), escala=50), colocar(jogo, (-90, 0), escala=50)
+    for inimigo in (frente, atras):
+        inimigo.travar(30)                         # parados no lugar: um na frente, outro atrás
+    vida_frente, vida_atras = frente.vida, atras.vida
+    assert heroi.usar_especial(jogo)
+    assert heroi.multiplicador("dano_recebido") == pytest.approx(heroi.especial.PROTECAO)
+    rodar(jogo, PunhosDoStand.COMECO / 2)
+    assert frente.vida == vida_frente              # os socos começam depois de um instante
+    rodar(jogo, 1.0)
+    assert frente.vida < vida_frente and atras.vida == vida_atras
+    rodar(jogo, heroi.especial.DURACAO)
+    assert not heroi.tem_bonus("stand")
 
 
 # ---------------------------------------------------------------- Programador

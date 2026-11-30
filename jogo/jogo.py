@@ -270,6 +270,7 @@ class Jogo:
         if duplo > 0 and self.rng.random() < duplo:
             dano *= 2
         dano *= inimigo.fator_de_dano_recebido                     # marcado com o X (Gabarito, Caneta de Correção) leva mais
+        dano = self.jogador.dano_contra(dano, inimigo)             # habilidades que mudam o dano (Primeira Fila)
         dano = max(1, round(dano * self.rng.uniform(1 - self.VARIACAO_DANO, 1 + self.VARIACAO_DANO)))
         morreu = inimigo.receber_dano(dano)
         if inimigo.CONTA_NO_PLACAR:
@@ -329,6 +330,7 @@ class Jogo:
             self.adicionar(TextoFlutuante("DESVIOU!", self.jogador.posicao - (0, 30), Cor.CURA, 18))
             return False
         dano = self.jogador.filtrar_dano(dano, self)      # itens e habilidades podem reduzir ou anular o golpe
+        dano *= self.jogador.multiplicador("dano_recebido")   # especiais que protegem (o Stand do Otaku)
         if dano <= 0:
             self.jogador.invencivel = max(self.jogador.invencivel, self.FOLGA_DO_DESVIO)
             return False

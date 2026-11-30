@@ -4,14 +4,13 @@ from types import SimpleNamespace
 import pygame
 import pytest
 
-from jogo.efeitos import AuraSSJ
 
 from jogo.armas.caramelo import Caramelo
 from jogo.armas.cobra_python import CobraPython
 from jogo.itens.item import Item
 from jogo.jogador.classes import CLASSES, MestreDeRPG, Programador, Otaku
 from jogo.jogador.bonus import BonusTemporario
-from jogo.jogador.especiais import SuperSaiyajin, Zoltraak
+from jogo.jogador.especiais import Stand, Zoltraak
 from jogo.jogador.jogador import Jogador
 
 
@@ -57,7 +56,7 @@ def test_herois_comecam_com_arma_e_especial_proprios():
     from jogo.armas.teclado import TecladoMecanico
     agil, forte = Programador((0, 0)), Otaku((0, 0))
     assert isinstance(agil.armas[0], TecladoMecanico)
-    assert isinstance(forte.armas[0], Lightstick) and isinstance(forte.especial, SuperSaiyajin)
+    assert isinstance(forte.armas[0], Lightstick) and isinstance(forte.especial, Stand)
     assert agil.vida == Programador.VIDA and forte.vida == Otaku.VIDA and forte.vida > agil.vida
     assert agil.velocidade > forte.velocidade
     assert set(CLASSES) >= {Programador, Otaku}
@@ -157,16 +156,6 @@ def test_limites_de_armas_e_itens():
         j.adicionar_item(Turbo())
     with pytest.raises(ValueError):
         j.adicionar_item(Turbo())
-
-
-def test_super_saiyajin_dobra_o_dano_e_cria_aura():
-    j = Otaku((0, 0))
-    jogo = JogoFalso()
-    assert j.usar_especial(jogo)
-    assert j.tem_bonus("ssj")
-    assert j.multiplicador_dano == pytest.approx(j.especial.DANO[0]) and j.multiplicador_dano >= 2
-    assert sum(isinstance(e, AuraSSJ) for e in jogo.adicionados) == 1
-    assert not j.usar_especial(jogo)
 
 
 def test_zoltraak_cria_raio():

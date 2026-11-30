@@ -3,7 +3,7 @@ import math
 import pygame
 
 from jogo.config import Cor
-from jogo.efeitos import AuraSSJ, Efeito, RaioZoltraak, TextoFlutuante
+from jogo.efeitos import Efeito, FaiscaDeImpacto, RaioZoltraak, TextoFlutuante
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.especial import Especial
 from jogo.jogador.garrafa_de_cafe import GarrafaDeCafe
@@ -31,32 +31,92 @@ class Zoltraak(Especial):
         Recursos.tocar("especial", 0.6)
 
 
-class SuperSaiyajin(Especial):
-    """Sobe de nível a cada uso na partida: SSJ, SSJ2 e SSJ3."""
-    NOME = "Super Saiyajin"
-    DESCRICAO = "Cabelo dourado: 2,5x de dano e mais velocidade por 12 s. A cada uso sobe de nível (SSJ2, SSJ3)."
-    ICONE = "icones/ssj.png"
-    RECARGA = 50.0
-    DANO = (2.5, 3.0, 3.5)
-    VELOCIDADE = (1.4, 1.5, 1.6)
-    DURACAO = (12.0, 14.0, 16.0)
+class PunhosDoStand(Efeito):
+    """Os socos do Stand: uma área à frente do Otaku (para o lado que ele olha) que fere todo mundo dentro várias vezes
+    por segundo e empurra um pouco. Os socos começam depois de um instante."""
 
-    def __init__(self):
-        super().__init__()
-        self.usos = 0
+    camada = 3
+    LARGURA, ALTURA = 150, 170
+    INTERVALO = 5 / 60               # cada inimigo leva um soco a cada 5 quadros
+    COMECO = 25 / 60
+    EMPURRAO = 60
+    COR = (255, 90, 200)
+
+    def __init__(self, dono, dano, duracao):
+        super().__init__(pygame.Vector2(dono.posicao), duracao)
+        self.dono = dono
+        self.dano = dano
+        self._espera = self.COMECO
 
     @property
-    def nivel(self):
-        """O nível do próximo uso: 1 (SSJ), 2 (SSJ2) ou 3 (SSJ3)."""
-        return min(len(self.DANO), self.usos + 1)
+    def lado(self):
+        return -1 if self.dono.olhando_esquerda else 1
+
+    @property
+    def area(self):
+        centro = self.dono.posicao + (self.lado * (self.LARGURA / 2 + 20), -10)
+        return pygame.Rect(0, 0, self.LARGURA, self.ALTURA).move(round(centro.x - self.LARGURA / 2),
+                                                                  round(centro.y - self.ALTURA / 2))
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+        self._espera -= dt
+        if self._espera > 0:
+            return
+        self._espera += self.INTERVALO
+        area = self.area
+        raio = math.hypot(self.LARGURA, self.ALTURA) / 2
+        faisca = jogo.rng.random() < self.FAISCAS_POR_SEGUNDO * self.INTERVALO
+        for inimigo in jogo.inimigos_proximos(pygame.Vector2(area.center), raio):
+            if area.collidepoint(inimigo.posicao):
+                jogo.causar_dano(inimigo, self.dano)
+                inimigo.empurrar((self.lado, 0), self.EMPURRAO)
+                if faisca:
+                    faisca = False
+                    jogo.adicionar(FaiscaDeImpacto(inimigo.posicao))
+
+    QUADROS_POR_SEGUNDO = 16
+    FAISCAS_POR_SEGUNDO = 10          # faíscas nos inimigos socados (não uma por soco, para não encher a tela)
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("stand_otaku").get("socar")
+        if animacao is None:
+            self.desenhar_simples(tela, camera)
+            return
+        quadros = animacao.quadros
+        i = 0 if self.tempo < self.COMECO else 1 + int((self.tempo - self.COMECO) * self.QUADROS_POR_SEGUNDO) % (len(quadros) - 1)
+        imagem = quadros[i] if self.lado > 0 else Recursos.espelhada(quadros[i])
+        entrada = min(1.0, self.tempo / 0.15)                       # surge atrás do aluno
+        saida = max(0.0, (self.tempo - (self.duracao - 0.3)) / 0.3)  # e se desfaz no fim
+        imagem = imagem.copy()
+        imagem.set_alpha(round(235 * entrada * (1 - saida)))
+        centro = camera.para_tela(self.dono.posicao + (self.lado * 55, -45))
+        tela.blit(imagem, imagem.get_rect(center=(round(centro.x), round(centro.y))))
+
+    def desenhar_simples(self, tela, camera):
+        area = self.area
+        topo = camera.para_tela(area.topleft)
+        sup = pygame.Surface(area.size, pygame.SRCALPHA)
+        sup.fill((*self.COR, 35))
+        pygame.draw.rect(sup, (*self.COR, 140), sup.get_rect(), 2, border_radius=12)
+        tela.blit(sup, (round(topo.x), round(topo.y)))
+
+
+class Stand(Especial):
+    """Kit da Mio (Hatotaurus): o Stand do Otaku aparece e soca à frente por 6 s; enquanto isso, o Otaku leva 30%
+    menos dano."""
+    NOME = "Stand"
+    DESCRICAO = "O seu Stand aparece por 6 s e soca sem parar à sua frente; enquanto isso, você leva 30% menos dano."
+    ICONE = "icones/ssj.png"
+    RECARGA = 80.0
+    DURACAO = 6.0
+    DANO = 13                         # por soco (190% do lightstick no nível 1)
+    PROTECAO = 0.70                   # multiplica o dano recebido
 
     def ativar(self, dono, jogo):
-        i = self.nivel - 1
-        dono.adicionar_bonus(BonusTemporario("ssj", "dano", self.DANO[i], self.DURACAO[i]))
-        dono.adicionar_bonus(BonusTemporario("ssj_velocidade", "velocidade", self.VELOCIDADE[i], self.DURACAO[i]))
-        jogo.adicionar(AuraSSJ(dono, self.DURACAO[i], self.nivel))
-        gritar(jogo, dono, "SUPER SAIYAJIN!" if self.nivel == 1 else f"SUPER SAIYAJIN {self.nivel}!")
-        self.usos += 1
+        dono.adicionar_bonus(BonusTemporario("stand", "dano_recebido", self.PROTECAO, self.DURACAO))
+        jogo.adicionar(PunhosDoStand(dono, self.DANO * dono.multiplicador_dano * self.reforco, self.DURACAO))
+        gritar(jogo, dono, "STAND!", (255, 120, 210))
         Recursos.tocar("especial", 0.6)
 
 
