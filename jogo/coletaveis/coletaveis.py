@@ -48,6 +48,9 @@ class Coletavel(Entidade, ABC):
     def puxar_experiencia(self):
         """O Ímã (ou a Revisão para Prova) chamou: só o que é experiência atende. Os outros ficam onde estão."""
 
+    def puxar_pelo_ajudante(self):
+        """O pato de borracha do Programador passou por perto: notas e moedas vão até o aluno; o resto fica."""
+
     def altura_desenho(self):
         return self.ALTURA
 
@@ -75,6 +78,9 @@ class Nota(Coletavel):
     def puxar_experiencia(self):
         self.atraido = True         # voa até o aluno de onde estiver
 
+    def puxar_pelo_ajudante(self):
+        self.atraido = True
+
     def altura_desenho(self):
         return 26 if self.valor >= 5 else self.ALTURA
 
@@ -92,8 +98,8 @@ class Ima(Coletavel):
 
 
 class CopoDeCafe(Coletavel):
-    """Café caído: para o Programador, mais doses na garrafa da Virada de Noite; para os outros, adianta o
-    especial (cada especial decide em `ao_pegar_cafe`)."""
+    """Café caído (de inimigos ou do pato de borracha): para o Programador, mais doses na garrafa da Virada de
+    Noite; para os outros, adianta o especial (cada especial decide em `ao_pegar_cafe`)."""
     IMAGEM = "sprites/cafe.png"
     ALTURA = 30
 
@@ -123,6 +129,9 @@ class Moeda(Coletavel):
     def __init__(self, posicao, valor=1):
         super().__init__(posicao, raio=10)
         self.valor = valor
+
+    def puxar_pelo_ajudante(self):
+        self.atraido = True
 
     def ao_coletar(self, jogo):
         jogo.ganhar_moedas(self.valor)

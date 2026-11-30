@@ -10,7 +10,7 @@ from jogo.inimigos.bug import Bug
 from jogo.jogador.classes import CLASSES, MestreDeRPG, Otaku, Programador
 from jogo.jogador.especiais import Stand, ViradaDeNoite, Zoltraak
 from jogo.jogador.habilidade import Habilidade
-from jogo.jogador.habilidades import (Cafeinado, Compilar, FichaDePersonagem, LacoDeRepeticao, OmaeWaMouShindeiru,
+from jogo.jogador.habilidades import (CodigoOtimizado, Deadline, FichaDePersonagem, OmaeWaMouShindeiru, PatoDeBorracha,
                                       PrimeiraFila, RolagemDeIniciativa, Spoiler, TesteDeResistencia)
 
 
@@ -21,7 +21,7 @@ def test_habilidade_e_abstrata():
 
 @pytest.mark.parametrize("classe, arma, habilidades, especial", [
     (Otaku, Lightstick, (Spoiler, OmaeWaMouShindeiru, PrimeiraFila), Stand),
-    (Programador, TecladoMecanico, (LacoDeRepeticao, Cafeinado, Compilar), ViradaDeNoite),
+    (Programador, TecladoMecanico, (PatoDeBorracha, CodigoOtimizado, Deadline), ViradaDeNoite),
     (MestreDeRPG, DadoDeVinteLados, (RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia), Zoltraak),
 ])
 def test_cada_classe_tem_ativa_habilidades_e_especial_proprios(classe, arma, habilidades, especial):
@@ -48,11 +48,16 @@ def test_classes_comecam_sem_critico():
     assert MestreDeRPG((0, 0)).chance_critico == 0
 
 
-def test_laco_de_repeticao_repete_disparos():
+def test_codigo_otimizado_reforca_so_as_armas_de_varios_projeteis():
     j = Programador((0, 0))
-    assert j.chance_repeticao == 0
-    j.adicionar_habilidade(j.habilidades_da_classe[0])
-    assert j.chance_repeticao > 0
+    teclado = j.armas[0]
+    antes = teclado.valor("dano")
+    j.adicionar_habilidade(j.habilidades_da_classe[1])
+    assert teclado.valor("dano") == pytest.approx(antes * CodigoOtimizado.BONUS[0])
+    dado = DadoDeVinteLados()                       # um dado só: não é arma de vários projéteis
+    j.adicionar_arma(dado)
+    j.recalcular_atributos()
+    assert dado.valor("dano") == pytest.approx(DadoDeVinteLados.ATRIBUTOS["dano"][0])
 
 
 def test_rolagem_de_iniciativa_recarrega_o_especial_mais_rapido():

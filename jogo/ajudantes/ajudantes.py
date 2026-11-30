@@ -4,10 +4,12 @@ from abc import ABC
 
 import pygame
 
+from jogo.coletaveis.coletaveis import CopoDeCafe
 from jogo.nucleo.animacao import Animador
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.entidade import Entidade
 from jogo.nucleo.recursos import Recursos
+from jogo.projeteis.projeteis import ProjetilDoHeroi
 
 
 class Ajudante(Entidade, ABC):
@@ -355,9 +357,8 @@ class Veterano(Ajudante):
         """A cópia da arma inicial acertou: conta como acerto do aluno (as habilidades dele reagem)."""
         self.aluno.avisar_acerto_da_arma_inicial(inimigo, jogo)
 
-    @property
-    def chance_repeticao(self):
-        return self.aluno.chance_repeticao
+    def multiplicador(self, atributo):
+        return self.aluno.multiplicador(atributo)
 
     def chance(self, base):
         return self.aluno.chance(base)
@@ -380,3 +381,131 @@ class Veterano(Ajudante):
     def desenhar(self, tela, camera):
         desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda,
                         alfa=200)
+
+
+class BolhaDoPato(ProjetilDoHeroi):
+    """A bolha de sabão que o pato de borracha atira: grande, lenta e atravessa até 10 inimigos."""
+
+    DURACAO = 1.5
+    VELOCIDADE = 300
+    PERFURACAO = 10
+    RAIO = 15
+    COR = (150, 220, 255)
+
+    def __init__(self, posicao, direcao, dano):
+        super().__init__(posicao, pygame.Vector2(direcao) * self.VELOCIDADE, dano, self.PERFURACAO, self.RAIO)
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("bolha_do_pato").get("voar")
+        if animacao is not None:
+            desenhar_sprite(tela, camera, animacao.quadros[0], self.posicao, sombra=False)
+            return
+        c = camera.para_tela(self.posicao)
+        meio = (round(c.x), round(c.y))
+        pygame.draw.circle(tela, (30, 60, 90), meio, self.RAIO + 2)
+        pygame.draw.circle(tela, self.COR, meio, self.RAIO)
+        pygame.draw.circle(tela, (235, 250, 255), (meio[0] - 5, meio[1] - 5), 4)
+
+
+class PatoDeBorrachaVoando(Ajudante):
+    """O pato de borracha do Programador (kit da Towa, a Bibi): passeia sem rumo em volta do aluno, puxa para ele
+    as notas e as moedas por onde passa, atira 3 bolhas a cada 3 s e de vez em quando deixa cair um café."""
+
+    ALTURA = 34
+    RAIO_DO_PASSEIO = 140
+    TROCA_DE_RUMO = 0.7
+    VELOCIDADE = 260
+    LONGE_DEMAIS = 500            # se o aluno sumir na frente, o pato reaparece do lado dele
+    ALCANCE_DA_COLETA = 70
+    CONFERE_COLETA = 0.25
+    INTERVALO_DOS_TIROS = 3.0     # 180 quadros
+    TIROS = 3
+    ENTRE_TIROS = 0.12
+    ALCANCE_DA_MIRA = 600
+    INTERVALO_DO_CAFE = 15.0
+
+    def __init__(self, aluno, dano):
+        super().__init__(aluno.posicao + (60, -40), 16)
+        self.aluno = aluno
+        self.dano = dano
+        self.tempo = 0.0
+        self.destino = pygame.Vector2(self.posicao)
+        self._troca = 0.0
+        self._coleta = 0.0
+        self._tiros = self.INTERVALO_DOS_TIROS
+        self._na_fila = 0
+        self._proximo_tiro = 0.0
+        self._cafe = self.INTERVALO_DO_CAFE
+        self.olhando_esquerda = False
+        animacoes = Recursos.animacoes("pato_de_borracha")
+        self.animador = Animador(animacoes) if animacoes else None     # sem a arte, desenha por código
+
+    def atualizar(self, dt, jogo):
+        self.tempo += dt
+        if self.animador is not None:
+            self.animador.atualizar(dt)
+        self._passear(dt, jogo)
+        self._coleta -= dt
+        if self._coleta <= 0:
+            self._coleta = self.CONFERE_COLETA
+            self._puxar_coletaveis(jogo)
+        self._atirar(dt, jogo)
+        self._cafe -= dt
+        if self._cafe <= 0:
+            self._cafe = self.INTERVALO_DO_CAFE
+            jogo.adicionar(CopoDeCafe(pygame.Vector2(self.posicao)))
+
+    def _passear(self, dt, jogo):
+        if self.posicao.distance_to(self.aluno.posicao) > self.LONGE_DEMAIS:
+            self.posicao = self.aluno.posicao + (60, -40)
+        self._troca -= dt
+        if self._troca <= 0:
+            self._troca = self.TROCA_DE_RUMO
+            self.destino = self.aluno.posicao + pygame.Vector2(jogo.rng.uniform(30, self.RAIO_DO_PASSEIO), 0).rotate(
+                jogo.rng.uniform(0, 360))
+        falta = self.destino - self.posicao
+        if falta.length_squared() > 1:
+            self.posicao += falta.normalize() * min(falta.length(), self.VELOCIDADE * dt)
+            if abs(falta.x) > 2:
+                self.olhando_esquerda = falta.x < 0
+
+    def _puxar_coletaveis(self, jogo):
+        limite = self.ALCANCE_DA_COLETA ** 2
+        for coletavel in jogo.grupos["coletavel"]:
+            if coletavel.posicao.distance_squared_to(self.posicao) <= limite:
+                coletavel.puxar_pelo_ajudante()
+
+    def _atirar(self, dt, jogo):
+        self._tiros -= dt
+        if self._tiros <= 0:
+            self._tiros += self.INTERVALO_DOS_TIROS
+            self._na_fila, self._proximo_tiro = self.TIROS, 0.0
+        self._proximo_tiro -= dt
+        while self._na_fila > 0 and self._proximo_tiro <= 0:
+            self._proximo_tiro += self.ENTRE_TIROS
+            self._na_fila -= 1
+            alvo = jogo.inimigo_mais_proximo(self.posicao, self.ALCANCE_DA_MIRA)
+            if alvo is not None and alvo.posicao != self.posicao:
+                direcao = (alvo.posicao - self.posicao).normalize()
+            else:
+                direcao = pygame.Vector2(1, 0).rotate(jogo.rng.uniform(0, 360))
+            jogo.adicionar(BolhaDoPato(self.posicao, direcao, self.dano * self.aluno.multiplicador_dano))
+
+    def desenhar(self, tela, camera):
+        if self.animador is not None:                # a arte olha para a direita
+            desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda,
+                            deslocamento_y=12 + math.sin(self.tempo * 6) * 3)
+            return
+        self.desenhar_simples(tela, camera)
+
+    def desenhar_simples(self, tela, camera):
+        """Sem a arte: corpo amarelo, cabeça e bico laranja, desenhados por código."""
+        c = camera.para_tela(self.posicao + (0, math.sin(self.tempo * 6) * 3))
+        x, y = round(c.x), round(c.y)
+        lado = -1 if self.olhando_esquerda else 1
+        pygame.draw.ellipse(tela, (60, 40, 10), (x - 17, y - 6, 34, 22))
+        pygame.draw.ellipse(tela, (255, 215, 60), (x - 15, y - 4, 30, 18))
+        pygame.draw.circle(tela, (60, 40, 10), (x + lado * 7, y - 9), 10)
+        pygame.draw.circle(tela, (255, 215, 60), (x + lado * 7, y - 9), 8)
+        pygame.draw.polygon(tela, (245, 120, 30), [(x + lado * 13, y - 10), (x + lado * 21, y - 7), (x + lado * 13, y - 5)])
+        pygame.draw.circle(tela, (20, 20, 20), (x + lado * 9, y - 12), 2)

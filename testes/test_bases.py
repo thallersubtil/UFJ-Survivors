@@ -48,7 +48,7 @@ class Grito(Especial):
 
 def dono_falso():
     return SimpleNamespace(mult_recarga=1.0, multiplicador_recarga=1.0, multiplicador_dano=1.0,
-                           chance_repeticao=0.0, chance=lambda base: base)
+                           chance=lambda base: base)
 
 
 def test_arma_e_abstrata():

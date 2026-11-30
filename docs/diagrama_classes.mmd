@@ -147,9 +147,12 @@ classDiagram
         +ativar(dono, jogo)*
         +agir(dt, dono, jogo)
         +medidor_extra «property»
+        +tem_cafe «property»
     }
     class ViradaDeNoite {
         +garrafa: GarrafaDeCafe
+        +agir(dt, dono, jogo)
+        +ao_pegar_cafe(dono, jogo)
     }
     class GarrafaDeCafe {
         -_municao: int
@@ -171,6 +174,7 @@ classDiagram
         +aplicar(jogador)*
     }
     class Spoiler
+    class PatoDeBorracha
     class Rolamento {
         +rolando: bool
         +iniciar(direcao) bool
@@ -310,6 +314,7 @@ classDiagram
     ReageAoJogo <|-- Habilidade
     ReageAoJogo <|-- Item
     Habilidade <|-- Spoiler
+    Habilidade <|-- PatoDeBorracha
     Especial <|-- ViradaDeNoite
     ViradaDeNoite *-- GarrafaDeCafe
     Inimigo <|-- Bug

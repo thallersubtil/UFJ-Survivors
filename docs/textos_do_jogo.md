@@ -10,17 +10,17 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Arma inicial (exclusiva): Lightstick
 - Habilidade: Spoiler — Cada acerto do lightstick tem 10% de chance de soltar um spoiler, que fere o inimigo; eliminar com spoiler adianta o especial em 1 s. | 15% de chance; spoiler mais forte. | 20% de chance; spoiler ainda mais forte.
 - Habilidade: Omae wa Mou Shindeiru — A cada 4 s, cura 1% da vida por inimigo a até 100 px (até 10%); cada inimigo comum ali tem 3% de chance de cair na hora. | Alcance de 125 px; cura até 20%. | Alcance de 150 px; cura até 30%.
-- Habilidade: Primeira Fila — Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +110% colados. | Até +165% colados. | Até +220% colados.
+- Habilidade: Primeira Fila — Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +100% colados. | Até +150% colados. | Até +200% colados.
 - Especial: Stand — O seu Stand aparece por 6 s e soca sem parar à sua frente; enquanto isso, você leva 30% menos dano.
 
 ### Programador
-- Descrição: Ágil e frágil. Vira a noite atirando código à base de café.
+- Descrição: Ágil e frágil. Metralha teclas e vira a noite atirando código à base de café.
 - Vida: 50 | Velocidade: 230
 - Arma inicial (exclusiva): Teclado Mecânico
-- Habilidade: Laço de Repetição — Cada disparo tem 10% de chance de repetir na hora. | 18% de chance de repetir. | 28% de chance de repetir.
-- Habilidade: Cafeinado — Armas recarregam 1,6% mais rápido por nível do aluno; a garrafa da Virada leva +20 doses. | A garrafa leva +40 doses. | A garrafa leva +60 doses.
-- Habilidade: Compilar — Andando, acumula linhas de código; parado 1 s, compila: um pulso com o dano acumulado. | O pulso dá 1,5x o acumulado. | O pulso dá 2x o acumulado.
-- Especial: Virada de Noite — A garrafa de café enche aos poucos; cheia, Espaço solta uma rajada de código na mira, uma dose por tiro, até o café acabar.
+- Habilidade: Pato de Borracha — Um pato de borracha passeia com você, junta notas e moedas, atira 3 bolhas a cada 3 s e deixa cair café. Com café na garrafa, o teclado e a Virada de Noite batem 20% mais forte. | Bolhas mais fortes. | Bolhas ainda mais fortes.
+- Habilidade: Código Otimizado — Armas que soltam vários projéteis dão +10% de dano; cada golpe tem 20% de chance de deixar o inimigo 2% mais lento por 10 s (acumula até a metade da velocidade). | +20% de dano nas armas de vários projéteis. | +30% de dano nas armas de vários projéteis.
+- Habilidade: Deadline — Com inimigos a até 50 px, o prazo aperta; com a barra cheia, ele estoura em volta de você e joga todos longe. | Aperta a até 60 px; estouro mais forte. | Aperta a até 70 px; estouro ainda mais forte.
+- Especial: Virada de Noite — Enche a garrafa com 100 doses de café; segurando Espaço, cada dose é um tiro de código na mira que atravessa 5 inimigos.
 
 ### Mestre de RPG
 - Descrição: Equilibrado. O especial volta logo.
@@ -76,10 +76,10 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 - Nível 4: ENCORE: mais 1 lightstick, bem mais dano, e cada acerto tem 30% de chance de enfraquecer o inimigo (bate 20% mais fraco, anda 20% mais devagar ou leva 20% a mais de dano).
 
 ### Teclado Mecânico
-- Nível 1: Golpe em arco com o teclado na direção da mira; cada inimigo atingido solta teclas nos vizinhos.
-- Nível 2: Mais 1 tecla por acerto, mais dano e mais alcance.
-- Nível 3: Arco mais largo, mais dano e recarga menor.
-- Nível 4: CTRL+ALT+DEL: cada golpe também solta uma onda de teclas em volta de você.
+- Nível 1: Dispara uma rajada de 3 teclas no inimigo mais perto; cada tecla atravessa até 5 inimigos.
+- Nível 2: 4 teclas por rajada e mais dano.
+- Nível 3: As teclas atravessam todo mundo, voam 50% mais rápido e a rajada volta mais cedo.
+- Nível 4: CTRL+ALT+DEL: 6 teclas maiores, mais dano e 5% de chance de uma tecla dourada com 4x o dano.
 
 ### Dado de 20 Lados
 - Nível 1: Joga um d20 no inimigo mais perto: o dano é o número que sai. 20 é crítico triplo; 1 erra.

@@ -13,10 +13,11 @@ from jogo.armas.lightstick import Lightstick
 from jogo.armas.mapa_do_campus import MapaDoCampus
 from jogo.armas.teclado import TecladoMecanico
 from jogo.jogador.especiais import Calourada, Lotacao, RevisaoParaProva, Stand, TelaAzul, ViradaDeNoite, Zoltraak
-from jogo.jogador.habilidades import (Buzina, Cafeinado, CaronaSolidaria, CarroLotado, Combo, Compilar, FichaDePersonagem,
-                                      FramePerfect, Gabarito, HorarioDeAtendimento, LacoDeRepeticao, OmaeWaMouShindeiru,
-                                      PerdidoNoCampus, PlantaoDeDuvidas, PrimeiraFila, Reflexo, RolagemDeIniciativa,
-                                      SedeDeAprender, Spoiler, TesteDeResistencia, VeteranoCamarada)
+from jogo.jogador.habilidades import (Buzina, CaronaSolidaria, CarroLotado, CodigoOtimizado, Combo, Deadline,
+                                      FichaDePersonagem, FramePerfect, Gabarito, HorarioDeAtendimento,
+                                      OmaeWaMouShindeiru, PatoDeBorracha, PerdidoNoCampus, PlantaoDeDuvidas, PrimeiraFila,
+                                      Reflexo, RolagemDeIniciativa, SedeDeAprender, Spoiler, TesteDeResistencia,
+                                      VeteranoCamarada)
 from jogo.jogador.jogador import Jogador
 
 
@@ -45,19 +46,20 @@ class Otaku(Jogador):
 class Programador(Jogador):
     NOME = "Programador"
     COR = (70, 220, 110)
-    DESCRICAO = "Ágil e frágil. Vira a noite atirando código à base de café."
+    DESCRICAO = "Ágil e frágil. Metralha teclas e vira a noite atirando código à base de café."
     VIDA = 50
     VELOCIDADE = 230
     IMAGEM = "sprites/programador.png"
     PASTA_SPRITE = "programador"
     RETRATO = "retratos/programador.png"
+    ARTE_DO_ESPECIAL = "especiais/programador.png"
     ROSTO = "rostos/programador.png"
 
     def criar_arma_inicial(self):
         return TecladoMecanico()
 
     def criar_habilidades(self):
-        return [LacoDeRepeticao(), Cafeinado(), Compilar()]
+        return [PatoDeBorracha(), CodigoOtimizado(), Deadline()]
 
     def criar_especial(self):
         return ViradaDeNoite()

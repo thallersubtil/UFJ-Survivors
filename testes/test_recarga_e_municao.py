@@ -13,7 +13,7 @@ from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.itens.itens import ITENS, GarrafaTermica
 from jogo.jogador.classes import Gamer, MestreDeRPG, Programador
 from jogo.jogador.especiais import TelaAzul, ViradaDeNoite
-from jogo.jogador.habilidades import Cafeinado, Compilar, LacoDeRepeticao
+from jogo.jogador.habilidades import CodigoOtimizado, Deadline, PatoDeBorracha
 from jogo.progressao import Progressao
 from jogo.projeteis.projeteis import ProjetilDaMateria
 
@@ -31,9 +31,8 @@ class Estilingue(ArmaDeDisparo):
         self.disparos += 1
 
 
-def dono(repeticao=0.0, recarga=1.0):
-    return SimpleNamespace(multiplicador_recarga=recarga, multiplicador_dano=1.0, chance_repeticao=repeticao,
-                           chance=lambda base: base)
+def dono(recarga=1.0):
+    return SimpleNamespace(multiplicador_recarga=recarga, multiplicador_dano=1.0, chance=lambda base: base)
 
 
 def jogo_falso(sorteio=0.99):
@@ -114,7 +113,7 @@ def test_garrafa_termica_faz_toda_cura_render_mais():
 
 
 def test_cafe_e_municao_so_aparecem_no_programador():
-    """Só o Programador fala de café (Virada de Noite, Cafeinado); armas, itens, loja e as outras classes não."""
+    """Só o Programador fala de café (Virada de Noite, Pato de Borracha); armas, itens, loja e as outras classes não."""
     from jogo.jogador.classes import CLASSES
     from jogo.loja.lanches import LANCHES
     from jogo.loja.melhorias import MELHORIAS
@@ -137,52 +136,8 @@ def test_cafe_e_municao_so_aparecem_no_programador():
 
 def test_programador_tem_habilidades_e_especial_novos():
     heroi = Programador((0, 0))
-    assert [type(h) for h in heroi.habilidades_da_classe] == [LacoDeRepeticao, Cafeinado, Compilar]
+    assert [type(h) for h in heroi.habilidades_da_classe] == [PatoDeBorracha, CodigoOtimizado, Deadline]
     assert isinstance(heroi.especial, ViradaDeNoite) and type(heroi.armas[0]).__name__ == "TecladoMecanico"
-
-
-def test_laco_de_repeticao_cresce_com_a_carta():
-    heroi = Programador((0, 0))
-    laco = heroi.habilidades_da_classe[0]
-    heroi.adicionar_habilidade(laco)
-    assert heroi.chance_repeticao == pytest.approx(LacoDeRepeticao.CHANCE[0])
-    heroi.subir_nivel_habilidade(laco)
-    heroi.subir_nivel_habilidade(laco)
-    assert heroi.chance_repeticao == pytest.approx(LacoDeRepeticao.CHANCE[2])
-    assert MestreDeRPG((0, 0)).chance_repeticao == 0
-
-
-def test_disparo_repetido_sai_logo_em_seguida():
-    arma = Estilingue()
-    arma.atualizar(0.1, jogo_falso(sorteio=0.0), dono(repeticao=0.3))       # sorteio abaixo da chance: repete
-    assert arma.disparos == 1 and arma.espera == pytest.approx(ArmaDeDisparo.ESPERA_DA_REPETICAO)
-    arma.atualizar(ArmaDeDisparo.ESPERA_DA_REPETICAO, jogo_falso(sorteio=0.9), dono(repeticao=0.3))
-    assert arma.disparos == 2 and arma.espera == pytest.approx(1.0)           # não repetiu: recarga normal
-
-
-def test_sem_o_laco_de_repeticao_o_disparo_nem_sorteia():
-    def explodir():
-        raise AssertionError("não deveria sortear")
-    arma = Estilingue()
-    arma.atualizar(0.1, SimpleNamespace(rng=SimpleNamespace(random=explodir)), dono(repeticao=0.0))
-    assert arma.disparos == 1
-
-
-def test_programador_atira_mais_que_outra_classe_com_a_mesma_arma(jogo_limpo):
-    disparos = {}
-    for classe in (Programador, MestreDeRPG):
-        jogo = jogo_limpo(classe)
-        heroi = jogo.jogador
-        heroi.imortal = True
-        heroi.armas = [Estilingue()]
-        for habilidade in heroi.habilidades_da_classe[:1]:          # Laço de Repetição (Programador) no máximo
-            heroi.adicionar_habilidade(habilidade)
-            habilidade.nivel = habilidade.NIVEL_MAXIMO
-        heroi.recalcular_atributos()
-        for _ in range(60 * 60):
-            jogo.atualizar(1 / 60)
-        disparos[classe] = heroi.armas[0].disparos
-    assert disparos[Programador] > disparos[MestreDeRPG] * 1.2
 
 
 def test_tela_azul_trava_os_inimigos_e_apaga_os_projeteis_deles(jogo_limpo):

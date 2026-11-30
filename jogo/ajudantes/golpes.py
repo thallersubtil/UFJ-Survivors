@@ -1,4 +1,4 @@
-"""O que as armas do semestre põem na arena: o dado jogado, o arco da régua e do teclado, as estocadas da caneta, o
+"""O que as armas do semestre põem na arena: o dado jogado, o arco da régua, as teclas da rajada do teclado, as estocadas da caneta, o
 lightstick que vai e volta, os alfinetes do mapa e os elos da corrente do WhatsApp. Desenhados por código até a
 arte própria ser aprovada."""
 import math
@@ -6,9 +6,10 @@ import math
 import pygame
 
 from jogo.ajudantes.ajudantes import Ajudante
-from jogo.efeitos import Efeito, TextoFlutuante
+from jogo.efeitos import Efeito, FaiscaDoTeclado, TextoFlutuante
 from jogo.formas_supremas import AreaQueFere
 from jogo.nucleo.colisao import Colisao
+from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
 from jogo.projeteis.projeteis import ProjetilDoHeroi
 
@@ -125,88 +126,48 @@ class ArcoDaRegua(Ajudante):
         pygame.draw.line(tela, (90, 60, 30), centro, ponta, 2)
 
 
-class TeclaVoadora(ProjetilDoHeroi):
-    """Uma tecla que saltou do Teclado Mecânico."""
+class TeclaDaRajada(ProjetilDoHeroi):
+    """Uma tecla da rajada do Teclado Mecânico. Atravessa alguns inimigos (todos, do nível 3 em diante); a tecla
+    dourada da forma suprema é o "headshot", com 4x o dano."""
 
-    DURACAO = 0.9
+    DURACAO = 2.0
     LETRAS = "QWERTYASDFGHZXCV"
+    LADO = 18
+    COR = (225, 230, 240)
+    COR_DO_HEADSHOT = (255, 214, 90)
 
-    def __init__(self, posicao, velocidade, dano, letra, atingidos=None):
-        super().__init__(posicao, velocidade, dano, perfuracao=1, raio=9, atingidos=atingidos)
+    def __init__(self, posicao, velocidade, dano, letra, perfuracao, escala=1.0, headshot=False, ao_acertar_inimigo=None):
+        super().__init__(posicao, velocidade, dano, perfuracao=perfuracao, raio=round(10 * escala))
         self.letra = letra
+        self.lado = round(self.LADO * escala)
+        self.headshot = headshot
+        self.ao_acertar_inimigo = ao_acertar_inimigo
+
+    def ao_acertar(self, inimigo, jogo):
+        jogo.adicionar(FaiscaDoTeclado(inimigo.posicao))
+        if self.ao_acertar_inimigo is not None:
+            self.ao_acertar_inimigo(inimigo, jogo)
 
     def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("tecla_dourada" if self.headshot else "tecla_programador").get("voar")
+        if animacao is None:
+            self.desenhar_simples(tela, camera)
+            return
+        imagem = animacao.quadros[0]
+        if self.lado != self.LADO:                   # a suprema sai maior
+            imagem = Recursos.na_altura(imagem, round(imagem.get_height() * self.lado / self.LADO))
+        desenhar_sprite(tela, camera, imagem, self.posicao, angulo=self.angulo_desenho(), sombra=False,
+                        aura=None if self.headshot else self.aura)
+
+    def desenhar_simples(self, tela, camera):
         centro = camera.para_tela(self.posicao)
-        caixa = pygame.Rect(0, 0, 18, 18)
+        caixa = pygame.Rect(0, 0, self.lado, self.lado)
         caixa.center = (round(centro.x), round(centro.y))
-        pygame.draw.rect(tela, (40, 40, 48), caixa.inflate(4, 4), border_radius=4)
-        pygame.draw.rect(tela, self.aura or (225, 230, 240), caixa, border_radius=3)
-        texto = Recursos.fonte(12).render(self.letra, True, (30, 30, 40))
+        cor = self.COR_DO_HEADSHOT if self.headshot else (self.aura or self.COR)
+        pygame.draw.rect(tela, (20, 60, 30), caixa.inflate(6, 6), border_radius=5)       # contorno verde-terminal
+        pygame.draw.rect(tela, cor, caixa, border_radius=3)
+        texto = Recursos.fonte(max(10, self.lado - 6)).render(self.letra, True, (30, 30, 40))
         tela.blit(texto, texto.get_rect(center=caixa.center))
-
-
-class GolpeDoTeclado(ArcoDaRegua):
-    """O Teclado Mecânico varre o arco; cada inimigo atingido solta teclas nos vizinhos."""
-
-    COR_DO_ARCO = (130, 240, 130)
-    ALCANCE_DAS_TECLAS = 260
-    VELOCIDADE_DAS_TECLAS = 520
-    FRACAO_DAS_TECLAS = 0.5          # dano de cada tecla, em fração do golpe
-
-    def __init__(self, dono, direcao, alcance, abertura, dano, teclas):
-        super().__init__(dono, direcao, alcance, abertura, dano)
-        self.teclas = teclas
-
-    def ao_ferir(self, inimigo, jogo):
-        vizinhos = sorted((e for e in jogo.inimigos_proximos(inimigo.posicao, self.ALCANCE_DAS_TECLAS)
-                           if e is not inimigo and e.ALVO_DA_MIRA),
-                          key=lambda e: e.posicao.distance_squared_to(inimigo.posicao))
-        for alvo in vizinhos[:self.teclas]:
-            rumo = alvo.posicao - inimigo.posicao
-            if rumo.length_squared() > 0:
-                self.soltar_tecla(jogo, inimigo, rumo.normalize())
-
-    def soltar_tecla(self, jogo, de_quem, direcao):
-        """Solta uma tecla de quem foi atingido; ela não volta a bater nele."""
-        tecla = TeclaVoadora(de_quem.posicao, direcao * self.VELOCIDADE_DAS_TECLAS, self.dano * self.FRACAO_DAS_TECLAS,
-                             jogo.rng.choice(TeclaVoadora.LETRAS), atingidos={de_quem})
-        tecla.aura = self.aura
-        jogo.adicionar(tecla)
-
-    def desenhar_instrumento(self, tela, centro, ponta):
-        eixo = ponta - centro
-        if eixo.length_squared() < 1:
-            return
-        lado = eixo.normalize().rotate(90) * 9
-        corpo = [centro + lado, ponta + lado, ponta - lado, centro - lado]
-        pygame.draw.polygon(tela, (40, 40, 48), corpo)
-        for i in range(1, 7):                                   # fileira de teclas
-            p = centro + eixo * (i / 7)
-            pygame.draw.circle(tela, (225, 230, 240), (round(p.x), round(p.y)), 3)
-
-
-class OndaDeTeclas(Efeito):
-    """Ctrl+Alt+Del: uma onda de teclas saindo em volta do aluno."""
-
-    QUANTIDADE = 12
-
-    def __init__(self, posicao, dano, aura=None):
-        super().__init__(posicao, 0.05)
-        self.dano = dano
-        self.aura = aura
-
-    def ao_atualizar(self, dt, jogo):
-        if self.tempo > dt:
-            return
-        for i in range(self.QUANTIDADE):
-            direcao = pygame.Vector2(1, 0).rotate(i * 360 / self.QUANTIDADE)
-            tecla = TeclaVoadora(self.posicao, direcao * GolpeDoTeclado.VELOCIDADE_DAS_TECLAS, self.dano,
-                                 TeclaVoadora.LETRAS[i % len(TeclaVoadora.LETRAS)])
-            tecla.aura = self.aura
-            jogo.adicionar(tecla)
-
-    def desenhar(self, tela, camera):
-        """A onda aparece nas teclas."""
 
 
 # ------------------------------------------------------------------ Caneta de Correção

@@ -98,6 +98,7 @@ def test_gemini_dispara_estrela_com_geracoes_do_nivel(jogo_limpo):
 
 def test_fusca_atravessa_a_tela_e_possui_inimigos(jogo_limpo):
     jogo = jogo_limpo()
+    jogo.jogador.armas = []                 # só o fusca: o teclado alcançaria o bug antes
     bug = parado(Bug(jogo.jogador.posicao + (0, 150), escala=50))
     jogo.adicionar(bug)
     tela = jogo.camera.retangulo

@@ -4,8 +4,7 @@ import pygame
 import pytest
 
 from jogo.ajudantes.colabs_novas import FolhaEmEspiral, Latido, PequiEmArco, QuadroGigante, RastroDeSinal
-from jogo.ajudantes.golpes import (AlfineteDoMapa, EstocadaDaCaneta, GolpeDoTeclado, LightstickGirando,
-                                   OndaDeTeclas, TeclaVoadora, XDeCorrecao)
+from jogo.ajudantes.golpes import AlfineteDoMapa, EstocadaDaCaneta, LightstickGirando, TeclaDaRajada, XDeCorrecao
 from jogo.armas.apostila import Apostila
 from jogo.armas.arma import Arma
 from jogo.armas.caneta_correcao import CanetaDeCorrecao
@@ -165,25 +164,46 @@ def test_lightstick_abaixo_do_maximo_nao_enfraquece(jogo_limpo):
 
 # ------------------------------------------------------------------ Teclado Mecânico
 
-def test_teclado_bate_no_arco_e_solta_tecla_no_vizinho(jogo_limpo):
-    jogo, (perto, vizinho) = jogo_com_bugs(jogo_limpo, (80, 0), (80, 160))
-    jogo.jogador.direcao_mira = pygame.Vector2(1, 0)
-    TecladoMecanico().disparar(jogo, jogo.jogador)
-    [golpe] = novas(jogo, GolpeDoTeclado)
-    golpe.atualizar(1 / 30, jogo)
-    assert perto.vida < 10_000 and vizinho.vida == 10_000          # o vizinho está fora do arco
-    [tecla] = novas(jogo, TeclaVoadora)
-    assert tecla.velocidade.y > 0                                  # vai na direção do vizinho
-    rodar(jogo, [tecla], 0.6)
-    assert vizinho.vida < 10_000
+def test_teclado_solta_a_rajada_tecla_por_tecla_no_inimigo_mais_perto(jogo_limpo):
+    jogo, (bug,) = jogo_com_bugs(jogo_limpo, (0, 200))
+    teclado = TecladoMecanico()
+    teclado.atualizar(1 / 60, jogo, jogo.jogador)
+    assert len(novas(jogo, TeclaDaRajada)) == 1                   # a primeira sai na hora...
+    for _ in range(12):
+        teclado.atualizar(1 / 60, jogo, jogo.jogador)
+    teclas = novas(jogo, TeclaDaRajada)
+    assert len(teclas) == 3                                       # ...e as outras uma a uma, 4 quadros depois
+    assert all(t.velocidade.y > 0 and t.perfuracao == 5 for t in teclas)
+    assert teclado.espera > 1.3                                   # a rajada volta só depois da recarga
+    rodar(jogo, teclas, 1.0)
+    assert bug.vida < 10_000
 
 
-def test_ctrl_alt_del_solta_onda_de_teclas(jogo_limpo):
-    jogo, _ = jogo_com_bugs(jogo_limpo, (80, 0))
-    no_maximo(TecladoMecanico()).disparar(jogo, jogo.jogador)
-    [onda] = novas(jogo, OndaDeTeclas)
-    onda.atualizar(1 / 30, jogo)
-    assert len(novas(jogo, TeclaVoadora)) >= OndaDeTeclas.QUANTIDADE
+def test_teclado_atravessa_todo_mundo_do_nivel_3(jogo_limpo):
+    jogo, _ = jogo_com_bugs(jogo_limpo, (200, 0))
+    teclado = TecladoMecanico()
+    teclado.nivel = 3
+    teclado.atualizar(1 / 60, jogo, jogo.jogador)
+    [tecla] = novas(jogo, TeclaDaRajada)
+    assert tecla.perfuracao >= TecladoMecanico.TODOS and tecla.velocidade.length() == pytest.approx(540)
+
+
+def test_ctrl_alt_del_seis_teclas_maiores_e_headshot(jogo_limpo):
+    jogo, _ = jogo_com_bugs(jogo_limpo, (200, 0))
+    jogo.rng.random = lambda: 0.0                                 # toda tecla sai dourada
+    teclado = no_maximo(TecladoMecanico())
+    for _ in range(30):
+        teclado.atualizar(1 / 60, jogo, jogo.jogador)
+    teclas = novas(jogo, TeclaDaRajada)
+    assert len(teclas) == 6 and all(t.headshot for t in teclas)
+    comum = TeclaDaRajada((0, 0), (1, 0), 1, "Q", 1)
+    assert teclas[0].raio > comum.raio
+    assert teclas[0].dano == pytest.approx(teclado.valor("dano") * TecladoMecanico.DANO_DO_HEADSHOT)
+
+
+def test_teclado_e_arma_de_varios_projeteis():
+    assert TecladoMecanico().multiplos_projeteis
+    assert not DadoDeVinteLados().multiplos_projeteis              # um dado só no nível 1
 
 
 # ------------------------------------------------------------------ Caneta de Correção

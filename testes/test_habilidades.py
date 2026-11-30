@@ -10,7 +10,7 @@ from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, Calouro, CaraDaCarona, Gamer, MestreDeRPG, Monitor, Otaku, Programador
 from jogo.jogador.especiais import ZonaDeRevisao
 from jogo.jogador.habilidade import Habilidade
-from jogo.jogador.habilidades import HABILIDADES
+from jogo.jogador.habilidades import HABILIDADES, CodigoOtimizado
 from jogo.progressao import Progressao
 
 
@@ -143,9 +143,18 @@ def test_primeira_fila_bate_mais_forte_em_quem_esta_perto(jogo_limpo):
     heroi.armas = []
     fila = pegar(jogo, 2)
     colado, meio, longe = colocar(jogo, (0, 0), escala=50), colocar(jogo, (75, 0), escala=50), colocar(jogo, (200, 0), escala=50)
-    assert heroi.dano_contra(10, colado) == pytest.approx(10 * (1 + 1.1 * fila.BONUS[0]))
-    assert heroi.dano_contra(10, meio) == pytest.approx(10 * (1 + 0.6 * fila.BONUS[0]))
+    assert heroi.dano_contra(10, colado) == pytest.approx(10 * (1 + fila.BONUS[0]))     # +100% colado
+    assert heroi.dano_contra(10, meio) == pytest.approx(10 * (1 + 0.5 * fila.BONUS[0]))
     assert heroi.dano_contra(10, longe) == 10
+
+
+def test_primeira_fila_chega_a_zero_na_borda_sem_salto(jogo_limpo):
+    jogo = jogo_limpo(Otaku)
+    jogo.jogador.armas = []
+    pegar(jogo, 2, nivel=3)
+    dentro, fora = colocar(jogo, (149.9, 0), escala=50), colocar(jogo, (150, 0), escala=50)
+    assert jogo.jogador.dano_contra(10, dentro) == pytest.approx(10, abs=0.02)
+    assert jogo.jogador.dano_contra(10, fora) == 10
 
 
 def test_stand_soca_a_frente_e_protege(jogo_limpo):
@@ -170,18 +179,77 @@ def test_stand_soca_a_frente_e_protege(jogo_limpo):
 
 # ---------------------------------------------------------------- Programador
 
-def test_compilar_acumula_andando_e_solta_o_pulso_parado(jogo_limpo):
+def test_pato_de_borracha_passeia_atira_junta_notas_e_deixa_cafe(jogo_limpo):
+    from jogo.ajudantes.ajudantes import BolhaDoPato, PatoDeBorrachaVoando
+    from jogo.coletaveis.coletaveis import CopoDeCafe
+    jogo = jogo_limpo(Programador)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    pato = pegar(jogo, 0)
+    alvo = colocar(jogo, (250, 0), "pente_ram", escala=10)
+    alvo.travar(60)
+    rodar(jogo, 0.1)
+    voando = pato.pato
+    assert isinstance(voando, PatoDeBorrachaVoando) and voando.ativo
+    nota = Nota(voando.posicao + (20, 0))
+    jogo.adicionar(nota)
+    rodar(jogo, PatoDeBorrachaVoando.INTERVALO_DOS_TIROS + 0.5)
+    assert any(isinstance(e, BolhaDoPato) for e in jogo.entidades) or alvo.vida < alvo.vida_maxima
+    assert nota.atraido or not nota.ativo                             # o pato puxou a nota para o aluno
+    antes = heroi.especial.garrafa.municao
+    voando._cafe = 0.01
+    rodar(jogo, 0.1)
+    caiu = any(isinstance(e, CopoDeCafe) for e in jogo.entidades)
+    assert caiu or heroi.especial.garrafa.municao > antes              # caiu um café (ou o aluno já pegou)
+
+
+def test_pato_de_borracha_reforca_teclado_e_virada_com_cafe_na_garrafa(jogo_limpo):
+    jogo = jogo_limpo(Programador)
+    heroi = jogo.jogador
+    heroi.armas = []
+    pegar(jogo, 0)
+    rodar(jogo, 0.1)
+    assert heroi.multiplicador("cafe") == 1                            # garrafa vazia: nada
+    heroi.especial.garrafa.encher()
+    rodar(jogo, 0.1)
+    assert heroi.multiplicador("cafe") == pytest.approx(1.2)
+    assert Otaku((0, 0)).multiplicador("cafe") == 1
+
+
+def test_codigo_otimizado_deixa_mais_lento_ate_a_metade(jogo_limpo):
     jogo = jogo_limpo(Programador)
     jogo.jogador.armas = []
-    compilar = pegar(jogo, 2)
-    jogo.entrada.direcao = pygame.Vector2(1, 0)
-    rodar(jogo, 3)
-    assert compilar.linhas == pytest.approx(30, abs=1) and compilar.contador.startswith("LINHAS")
-    alvo = colocar(jogo, (100, 0), "pente_ram", escala=10)
-    vida = alvo.vida
-    jogo.entrada.direcao = pygame.Vector2()
-    rodar(jogo, 1.2)
-    assert compilar.linhas == 0 and alvo.vida < vida - 20
+    codigo = pegar(jogo, 1)
+    alvo = colocar(jogo, (300, 0), escala=50)
+    jogo.rng.random = lambda: 0.0                                      # toda vez sai a lentidão
+    for _ in range(40):
+        codigo.ao_acertar(alvo, jogo.jogador, jogo)
+    assert alvo.fator_lento == pytest.approx(CodigoOtimizado.PISO)
+    assert alvo.lento == pytest.approx(CodigoOtimizado.DURACAO)
+    outro = colocar(jogo, (-300, 0), escala=50)
+    codigo.ao_acertar(outro, jogo.jogador, jogo)
+    assert outro.fator_lento == pytest.approx(1 - CodigoOtimizado.LENTIDAO)
+
+
+def test_deadline_enche_com_inimigo_colado_e_estoura(jogo_limpo):
+    jogo = jogo_limpo(Programador)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    prazo = pegar(jogo, 2)
+    longe = colocar(jogo, (200, 0), escala=50)
+    longe.travar(60)
+    rodar(jogo, 1)
+    assert prazo.prazo == 0                                            # ninguém perto: o prazo não aperta
+    colado = colocar(jogo, (40, 0), "pente_ram", escala=50)
+    colado.travar(60)
+    vida = colado.vida
+    rodar(jogo, 2)
+    assert 40 < prazo.prazo < 60 and prazo.contador.startswith("PRAZO")
+    rodar(jogo, 2.1)
+    assert prazo.prazo < 10 and colado.vida < vida                       # estourou e feriu
+    assert colado.empurrao.length() > 0 or colado.posicao.distance_to(heroi.posicao) > 40
 
 
 # ---------------------------------------------------------------- Mestre de RPG

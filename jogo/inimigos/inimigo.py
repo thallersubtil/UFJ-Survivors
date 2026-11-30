@@ -215,6 +215,11 @@ class Inimigo(SerVivo, ABC):
         self.fator_lento = min(self.fator_lento, fator) if self.lento > 0 else fator
         self.lento = max(self.lento, duracao * (1 - self.TENACIDADE))
 
+    def acumular_lentidao(self, passo, piso, duracao):
+        """Código Otimizado: cada vez, anda `passo` mais devagar (até só `piso` da velocidade), por `duracao` s."""
+        atual = self.fator_lento if self.lento > 0 else 1.0
+        self.atrasar(duracao, max(piso, atual - passo))
+
     def marcar_com_x(self, duracao, dano_extra):
         """Gabarito e Caneta de Correção: marcado com um X, leva `dano_extra` a mais de dano por um tempo."""
         self.marca = max(self.marca, duracao)

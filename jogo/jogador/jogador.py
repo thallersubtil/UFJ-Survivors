@@ -96,7 +96,6 @@ class Jogador(SerVivo, ABC):
         self.chance_critico = 0.0
         self.chance_desvio = 0.0      # chance de um golpe passar direto (Jogo de Cintura)
         self.sorte = 0.0              # +0.10 = tudo que depende de chance fica 10% mais provável
-        self.chance_repeticao = 0.0   # Programador: chance de um disparo repetir na hora
         self.mult_cura = 1.0          # Garrafa Térmica: toda cura rende mais
         self.regeneracao = 0.0
         self.alcance_coleta = self.ALCANCE_COLETA_BASE
@@ -107,7 +106,7 @@ class Jogador(SerVivo, ABC):
         self.cargas_especial = 1
         self.chance_carona = 0.0       # Cara da Carona: moeda extra de quem morre possuído
         self.mult_moedas = 1.0
-        self.capacidade_cafe = 100     # doses da garrafa da Virada de Noite (Cafeinado aumenta)
+        self.mult_multiplos = 1.0      # dano das armas que soltam vários projéteis (Código Otimizado)
         self.reforco_por_vida = 0.0    # Marmita do RU: dano a mais da arma inicial e do especial por ponto de vida
 
     def recalcular_atributos(self):
@@ -122,6 +121,7 @@ class Jogador(SerVivo, ABC):
         reforco = 1 + self.reforco_por_vida * self.vida_maxima
         for arma in self.armas:
             arma.reforco = reforco if arma is self.arma_inicial else 1.0
+            arma.reforco_multiplo = self.mult_multiplos
         self.especial.cargas_maximas = self.cargas_especial
         self.especial.reforco = reforco
         if self.vida_maxima > maxima_antes:
@@ -289,7 +289,7 @@ class Jogador(SerVivo, ABC):
             self.nivel += 1
             ganhos += 1
         if ganhos:
-            self.recalcular_atributos()     # há habilidades que crescem com o nível do aluno (Cafeinado)
+            self.recalcular_atributos()     # há itens e habilidades que crescem com o nível do aluno
         return ganhos
 
     @property

@@ -57,52 +57,62 @@ def rodar(jogo, segundos):
         jogo.atualizar(1 / 30)
 
 
-def test_virada_atira_sozinha_ate_o_cafe_acabar(jogo_limpo):
+def test_virada_so_atira_enquanto_espaco_esta_apertado(jogo_limpo):
     jogo = jogo_do_programador(jogo_limpo)
     heroi, virada = jogo.jogador, jogo.jogador.especial
-    assert heroi.usar_especial(jogo) and virada.disparando and virada.garrafa.municao == 100
-    rodar(jogo, 1)                                    # sem apertar nada: a rajada segue sozinha
-    assert 0 < virada.garrafa.municao < 100 and tiros(jogo) > 0
-    rodar(jogo, 100 / ViradaDeNoite.TIROS_POR_SEGUNDO)
-    assert not virada.disparando
-    rodar(jogo, 2)                                    # tiros antigos somem; rajada acabou: nenhum novo
+    assert heroi.usar_especial(jogo) and virada.garrafa.municao == 100
+    rodar(jogo, 1)                                    # sem segurar Espaço: nada sai, o café fica guardado
+    assert virada.garrafa.municao == 100 and tiros(jogo) == 0
+    jogo.entrada.segurando_especial = True
+    rodar(jogo, 1)
+    gastas = 100 - virada.garrafa.municao
+    assert gastas == pytest.approx(ViradaDeNoite.TIROS_POR_SEGUNDO, abs=1) and tiros(jogo) > 0
+    jogo.entrada.segurando_especial = False
+    rodar(jogo, 1)
+    assert virada.garrafa.municao == 100 - gastas     # soltou: guarda o resto
+
+
+def test_virada_atira_ate_o_cafe_acabar_e_depois_nada(jogo_limpo):
+    jogo = jogo_do_programador(jogo_limpo)
+    heroi, virada = jogo.jogador, jogo.jogador.especial
+    heroi.usar_especial(jogo)
+    jogo.entrada.segurando_especial = True
+    rodar(jogo, 100 / ViradaDeNoite.TIROS_POR_SEGUNDO + 0.2)
+    assert virada.garrafa.vazia and not virada.tem_cafe
+    rodar(jogo, 2)                                    # tiros antigos somem; sem café, nenhum novo
     assert tiros(jogo) == 0
 
 
-def test_durante_a_rajada_espaco_nao_faz_nada(jogo_limpo):
+def test_tiro_da_virada_atravessa_cinco(jogo_limpo):
+    jogo = jogo_do_programador(jogo_limpo)
+    jogo.jogador.usar_especial(jogo)
+    jogo.entrada.segurando_especial = True
+    rodar(jogo, 0.1)
+    jogo._incorporar_novas()
+    tiro = next(e for e in jogo.entidades if isinstance(e, CodigoDisparado))
+    assert tiro.perfuracao == ViradaDeNoite.PERFURACAO
+
+
+def test_a_recarga_da_virada_corre_desde_a_ativacao(jogo_limpo):
     jogo = jogo_do_programador(jogo_limpo)
     heroi, virada = jogo.jogador, jogo.jogador.especial
     heroi.usar_especial(jogo)
-    virada.cargas = 1                                 # mesmo com outra carga (Pendrive)
-    assert not virada.pronto and not heroi.usar_especial(jogo) and virada.cargas == 1
+    assert not virada.pronto and virada.restante == pytest.approx(ViradaDeNoite.RECARGA)
+    rodar(jogo, ViradaDeNoite.RECARGA + 0.5)
+    assert virada.pronto and virada.garrafa.municao == 100   # o café não usado continua lá
+    assert heroi.usar_especial(jogo) and virada.garrafa.municao == 100
 
 
-def test_a_garrafa_enche_aos_poucos_depois_da_rajada(jogo_limpo):
+def test_cafe_caido_poe_doses_a_qualquer_hora(jogo_limpo):
     jogo = jogo_do_programador(jogo_limpo)
     heroi, virada = jogo.jogador, jogo.jogador.especial
-    heroi.usar_especial(jogo)
-    rodar(jogo, 100 / ViradaDeNoite.TIROS_POR_SEGUNDO + 0.5)
-    assert not virada.disparando and virada.restante == pytest.approx(virada.RECARGA, abs=1)   # recarga parada na rajada
-    rodar(jogo, virada.RECARGA / 2)
-    meio = virada.garrafa.municao
-    assert 30 < meio < 70 and not virada.pronto
-    rodar(jogo, virada.RECARGA / 2 + 1)
-    assert virada.pronto and virada.garrafa.municao == virada.garrafa.capacidade
-
-
-def test_cafe_na_rajada_vira_mais_tiros_e_fora_dela_adianta_a_garrafa(jogo_limpo):
-    jogo = jogo_do_programador(jogo_limpo)
-    heroi, virada = jogo.jogador, jogo.jogador.especial
-    heroi.usar_especial(jogo)
+    CopoDeCafe(heroi.posicao).ao_coletar(jogo)
+    assert virada.garrafa.municao == ViradaDeNoite.DOSES_DO_COPO    # sem ativar: dá para atirar 10 vezes
+    jogo.entrada.segurando_especial = True
     rodar(jogo, 2)
-    antes = virada.garrafa.municao
+    assert virada.garrafa.vazia
+    heroi.usar_especial(jogo)
     CopoDeCafe(heroi.posicao).ao_coletar(jogo)
-    assert virada.garrafa.municao == antes + ViradaDeNoite.DOSES_DO_COPO
-    rodar(jogo, 15)
-    assert not virada.disparando
-    antes = virada.garrafa.municao
-    CopoDeCafe(heroi.posicao).ao_coletar(jogo)
-    assert virada.garrafa.municao >= antes + ViradaDeNoite.DOSES_DO_COPO - 1
     assert virada.garrafa.municao <= virada.garrafa.capacidade
 
 
@@ -112,14 +122,6 @@ def test_para_as_outras_classes_o_cafe_adianta_o_especial(jogo_limpo):
     especial.restante = especial.RECARGA
     CopoDeCafe(jogo.jogador.posicao).ao_coletar(jogo)
     assert especial.restante == pytest.approx(especial.RECARGA * (1 - especial.CARGA_DO_CAFE))
-
-
-def test_cafeinado_aumenta_a_garrafa(jogo_limpo):
-    jogo = jogo_do_programador(jogo_limpo)
-    heroi = jogo.jogador
-    heroi.adicionar_habilidade(heroi.habilidades_da_classe[1])
-    heroi.usar_especial(jogo)
-    assert heroi.especial.garrafa.capacidade == 100 + heroi.habilidades[0].DOSES[0]
 
 
 def test_hud_mostra_a_barra_de_cafe_so_para_quem_tem_garrafa(jogo_limpo):

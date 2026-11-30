@@ -24,6 +24,7 @@ class Arma(ABC):
         self._nivel = 1
         self.carimbos = 0
         self.reforco = 1.0         # multiplica o dano (Marmita do RU, na arma inicial)
+        self.reforco_multiplo = 1.0    # multiplica o dano se a arma solta vários projéteis (Código Otimizado)
 
     @classmethod
     def liberada(cls, desbloqueios):
@@ -68,7 +69,15 @@ class Arma(ABC):
         valor = self.ATRIBUTOS[atributo][self._nivel - 1]
         if atributo == "dano":
             valor *= (1 + self.BONUS_CARIMBO * self.carimbos) * self.reforco
+            if self.multiplos_projeteis:
+                valor *= self.reforco_multiplo
         return valor
+
+    @property
+    def multiplos_projeteis(self):
+        """Se cada ataque solta mais de um projétil (o Código Otimizado do Programador reforça essas armas)."""
+        quantidade = self.ATRIBUTOS.get("quantidade")
+        return quantidade is not None and quantidade[self._nivel - 1] > 1
 
     @property
     def pode_afiar(self):
@@ -107,8 +116,6 @@ class ArmaDeDisparo(Arma, ABC):
     """Arma que dispara e espera a recarga para disparar de novo. Não gasta nada: só o tempo. Dispara mesmo sem
     inimigo por perto (na direção da mira), como no HoloCure."""
 
-    ESPERA_DA_REPETICAO = 0.12     # Laço de Repetição (Programador): o disparo repetido sai quase junto
-
     def __init__(self):
         super().__init__()
         self._espera = 0.0         # segundos até o próximo disparo
@@ -137,16 +144,7 @@ class ArmaDeDisparo(Arma, ABC):
         if self._espera > 0:
             return
         self.disparar(jogo, dono)
-        if self._repete(jogo, dono):
-            self.espera = self.ESPERA_DA_REPETICAO
-        else:
-            self.espera = self.valor("recarga") * dono.multiplicador_recarga
-
-    @staticmethod
-    def _repete(jogo, dono):
-        """Sorteia se o disparo repete na hora (só sorteia para quem tem essa chance)."""
-        chance = dono.chance(dono.chance_repeticao)
-        return chance > 0 and jogo.rng.random() < chance
+        self.espera = self.valor("recarga") * dono.multiplicador_recarga
 
     @abstractmethod
     def disparar(self, jogo, dono):

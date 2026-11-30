@@ -62,7 +62,7 @@ class Especial(ABC):
         """Efeito do especial."""
 
     def agir(self, dt, dono, jogo):
-        """Chamado a cada quadro. Só especiais que duram (a Virada de Noite, que atira até o café acabar) usam."""
+        """Chamado a cada quadro. Só especiais que duram (a Virada de Noite, que atira enquanto Espaço está apertado) usam."""
 
     def adiantar(self, fracao):
         """Adianta a recarga em `fracao` da RECARGA (o café caído dá um empurrão no especial)."""
@@ -78,6 +78,11 @@ class Especial(ABC):
     def ao_pegar_cafe(self, dono, jogo):
         """O aluno pegou um copo de café. Por padrão adianta a recarga; a Virada de Noite usa na garrafa."""
         self.adiantar(self.CARGA_DO_CAFE)
+
+    @property
+    def tem_cafe(self):
+        """Se há café guardado para atirar. Só a Virada de Noite guarda (o Pato de Borracha reforça com ele)."""
+        return False
 
     @property
     def medidor_extra(self):

@@ -3,10 +3,11 @@ import math
 import pygame
 
 from jogo.config import Cor
-from jogo.efeitos import Efeito, FaiscaDeImpacto, RaioZoltraak, TextoFlutuante
+from jogo.efeitos import ClaraoDoCodigo, Efeito, FaiscaDeImpacto, RaioZoltraak, TextoFlutuante
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.especial import Especial
 from jogo.jogador.garrafa_de_cafe import GarrafaDeCafe
+from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.recursos import Recursos
 from jogo.projeteis.projeteis import ProjetilDoHeroi
 
@@ -107,7 +108,7 @@ class Stand(Especial):
     menos dano."""
     NOME = "Stand"
     DESCRICAO = "O seu Stand aparece por 6 s e soca sem parar à sua frente; enquanto isso, você leva 30% menos dano."
-    ICONE = "icones/ssj.png"
+    ICONE = "icones/stand.png"
     RECARGA = 80.0
     DURACAO = 6.0
     DANO = 13                         # por soco (190% do lightstick no nível 1)
@@ -227,12 +228,15 @@ class CodigoDisparado(ProjetilDoHeroi):
     COR = (130, 240, 130)
     CONTORNO = (10, 40, 20)
     TAMANHO = 34
-    DURACAO = 1.1
+    DURACAO = 0.75                # 45 quadros
     _imagens = {}                 # um desenho por símbolo, feito uma vez só
+
+    VARIANTES = ("setas", "chaves")   # as duas formas da arte (assets/sprites/codigo_virada/)
 
     def __init__(self, posicao, velocidade, dano, simbolo, perfuracao=2):
         super().__init__(posicao, velocidade, dano, perfuracao=perfuracao, raio=18)
         self.simbolo = simbolo
+        self.variante = self.VARIANTES[len(simbolo) % len(self.VARIANTES)]
 
     @classmethod
     def imagem(cls, simbolo):
@@ -251,82 +255,68 @@ class CodigoDisparado(ProjetilDoHeroi):
         return cls._imagens[simbolo]
 
     def desenhar(self, tela, camera):
-        imagem = self.imagem(self.simbolo)
-        tela.blit(imagem, imagem.get_rect(center=camera.para_tela(self.posicao)))
+        animacao = Recursos.animacoes("codigo_virada").get(self.variante)
+        if animacao is None:                       # sem a arte: o símbolo numa telinha, desenhado por código
+            imagem = self.imagem(self.simbolo)
+            tela.blit(imagem, imagem.get_rect(center=camera.para_tela(self.posicao)))
+            return
+        desenhar_sprite(tela, camera, animacao.quadros[0], self.posicao, angulo=self.angulo_desenho(), sombra=False)
 
 
 class ViradaDeNoite(Especial):
-    """O especial do Programador e a munição do jogo. A Garrafa de Café enche aos poucos enquanto o especial
-    recarrega; ativado com a garrafa cheia, ele atira sozinho uma rajada de código na mira até o café acabar."""
+    """O especial do Programador e a munição do jogo. Kit da Towa (TMDevil Machine Gun): ativar enche a Garrafa de
+    Café com 100 doses; enquanto Espaço está apertado, cada dose vira um tiro de código na mira. Soltar guarda o
+    café; o café caído (de inimigos ou do pato de borracha) põe mais doses."""
 
     NOME = "Virada de Noite"
-    DESCRICAO = ("A garrafa de café enche aos poucos; cheia, Espaço solta uma rajada de código na mira, "
-                 "uma dose por tiro, até o café acabar.")
+    DESCRICAO = ("Enche a garrafa com 100 doses de café; segurando Espaço, cada dose é um tiro de código na mira "
+                 "que atravessa 5 inimigos.")
     ICONE = "icones/virada_de_noite.png"
-    RECARGA = 40.0
-    TIROS_POR_SEGUNDO = 14
-    DANO = 13
-    PERFURACAO = 2
-    VELOCIDADE = 680
-    ABERTURA = 8                  # graus de espalhamento da rajada
+    RECARGA = 70.0
+    DOSES = 100
+    TIROS_POR_SEGUNDO = 14        # a wiki não dá a cadência
+    DANO = 19                     # 140% do teclado no nível 1
+    PERFURACAO = 5
+    VELOCIDADE = 780              # 13 px por quadro
+    ABERTURA = 6                  # graus de espalhamento da rajada
     DOSES_DO_COPO = 10            # cada copo de café caído
 
     def __init__(self):
         super().__init__()
-        self.garrafa = GarrafaDeCafe()
-        self.disparando = False
+        self.garrafa = GarrafaDeCafe(self.DOSES)
         self._espera = 0.0
 
     @property
-    def pronto(self):
-        """Durante a rajada, Espaço não faz nada: ela segue sozinha até o café acabar."""
-        return super().pronto and not self.disparando
-
-    def atualizar(self, dt, mult_recarga=1.0):
-        if not self.disparando:              # a garrafa só volta a encher depois da rajada
-            super().atualizar(dt, mult_recarga)
+    def tem_cafe(self):
+        return not self.garrafa.vazia
 
     def ativar(self, dono, jogo):
-        self.garrafa.capacidade = dono.capacidade_cafe
         self.garrafa.encher()
-        self.disparando = True
-        self._espera = 0.0
         gritar(jogo, dono, "VIRADA DE NOITE!", Cor.CAFE)
         Recursos.tocar("especial", 0.6)
 
     def agir(self, dt, dono, jogo):
-        self.garrafa.capacidade = dono.capacidade_cafe
-        if not self.disparando:
-            self._encher_aos_poucos()
+        if self.garrafa.vazia or not jogo.entrada.segurando_especial:
+            self._espera = max(0.0, self._espera - dt)
             return
         self._espera -= dt
         while self._espera <= 0 and not self.garrafa.vazia:      # cadência exata, qualquer que seja o quadro
             self._espera += 1 / self.TIROS_POR_SEGUNDO
             self._disparar(dono, jogo)
-        if self.garrafa.vazia:
-            self.disparando = False
-            gritar(jogo, dono, "SEM CAFÉ!", Cor.CAFE)
-
-    def _encher_aos_poucos(self):
-        """Fora da rajada, a garrafa mostra a recarga: cheia quando o especial está pronto."""
-        cheia = self.cargas > 0
-        self.garrafa.municao = self.garrafa.capacidade if cheia else int(self.progresso * self.garrafa.capacidade)
+            if self.garrafa.vazia:
+                gritar(jogo, dono, "SEM CAFÉ!", Cor.CAFE)
 
     def _disparar(self, dono, jogo):
         self.garrafa.gastar()
         direcao = dono.direcao_mira.rotate(jogo.rng.uniform(-self.ABERTURA, self.ABERTURA))
-        jogo.adicionar(CodigoDisparado(dono.posicao, direcao * self.VELOCIDADE,
-                                       self.DANO * dono.multiplicador_dano * self.reforco,
+        dano = self.DANO * dono.multiplicador_dano * self.reforco * dono.multiplicador("cafe")
+        jogo.adicionar(CodigoDisparado(dono.posicao, direcao * self.VELOCIDADE, dano,
                                        jogo.rng.choice(CodigoDisparado.SIMBOLOS), self.PERFURACAO))
+        jogo.adicionar(ClaraoDoCodigo(dono.posicao + direcao * 34))
 
     def ao_pegar_cafe(self, dono, jogo):
-        """Na rajada, o copo vira mais tiros; fora dela, adianta a garrafa em 10 doses."""
-        self.garrafa.capacidade = dono.capacidade_cafe
-        if self.disparando:
-            self.garrafa.acrescentar(self.DOSES_DO_COPO)
-        else:
-            self.adiantar(self.DOSES_DO_COPO / self.garrafa.capacidade)
-            self._encher_aos_poucos()
+        """O copo vira mais doses na garrafa, a qualquer hora."""
+        self.garrafa.acrescentar(self.DOSES_DO_COPO)
 
     @property
     def medidor_extra(self):

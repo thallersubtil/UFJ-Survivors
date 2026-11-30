@@ -208,6 +208,22 @@ class FaiscaDeImpacto(EfeitoAnimado):
         pygame.draw.circle(tela, (255, 230, 245), (round(c.x), round(c.y)), max(2, round(10 * (1 - self.fracao))))
 
 
+class FaiscaDoTeclado(FaiscaDeImpacto):
+    """A faísca verde-terminal da tecla do Programador acertando."""
+
+    PASTA_SPRITE = "faisca_programador"
+
+
+class ClaraoDoCodigo(EfeitoAnimado):
+    """O clarão na saída de cada tiro da Virada de Noite."""
+
+    PASTA_SPRITE = "clarao_virada"
+    DURACAO = 0.07
+
+    def __init__(self, posicao):
+        super().__init__(pygame.Vector2(posicao), self.DURACAO, 20)
+
+
 class PulsoDeCura(EfeitoAnimado):
     """O anel de cura que se abre no chão em volta do aluno (Omae wa Mou Shindeiru), do tamanho do alcance."""
 
@@ -547,6 +563,42 @@ class OndaDoGrito(Efeito):
         meio = (raio + 4, raio + 4)
         pygame.draw.circle(sup, (255, 200, 60, alfa // 4), meio, raio)
         pygame.draw.circle(sup, (255, 230, 120, alfa), meio, raio, 4)
+        tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
+
+
+class EstouroDoPrazo(EfeitoAnimado):
+    """Deadline do Programador: o prazo estoura num anel vermelho de alarme em volta do aluno, do tamanho da área."""
+
+    PASTA_SPRITE = "estouro_do_prazo"
+    camada = 1
+    COR = (255, 70, 60)
+
+    def __init__(self, dono, raio, duracao=0.35):
+        super().__init__(pygame.Vector2(dono.posicao), duracao, raio)
+        self.dono = dono
+
+    def ao_atualizar(self, dt, jogo):
+        self.posicao = pygame.Vector2(self.dono.posicao)
+
+    def esta_visivel(self, camera):
+        return True
+
+    def altura_do_quadro(self):
+        """O anel tem a largura da área (2 x raio); a altura segue a proporção da arte."""
+        animacao = Recursos.animacoes(self.PASTA_SPRITE).get(self.ANIMACAO)
+        if animacao is None:
+            return self.raio
+        primeiro = animacao.quadros[0]
+        return self.raio * 2 * primeiro.get_height() / primeiro.get_width()
+
+    def desenhar_simples(self, tela, camera):
+        c = camera.para_tela(self.posicao)
+        raio = max(4, int(self.raio * (0.35 + 0.65 * self.fracao)))
+        alfa = int(220 * (1 - self.fracao))
+        sup = pygame.Surface((raio * 2 + 8, raio * 2 + 8), pygame.SRCALPHA)
+        meio = (raio + 4, raio + 4)
+        pygame.draw.circle(sup, (*self.COR, alfa // 3), meio, raio)
+        pygame.draw.circle(sup, (255, 220, 200, alfa), meio, raio, 5)
         tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
 
 

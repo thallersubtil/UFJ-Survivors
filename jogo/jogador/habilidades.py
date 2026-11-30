@@ -5,7 +5,7 @@ assets/icones/ (gerado em 27/11/2026 e aprovado pelo Thaller).
 """
 
 from jogo.config import Cor
-from jogo.efeitos import EstouroDeSpoiler, OndaDoGrito, MiraDoDestino, PulsoDeCura, TextoFlutuante
+from jogo.efeitos import EstouroDeSpoiler, EstouroDoPrazo, OndaDoGrito, MiraDoDestino, PulsoDeCura, TextoFlutuante
 from jogo.jogador.bonus import BonusTemporario
 from jogo.jogador.habilidade import Habilidade
 from jogo.nucleo.recursos import Recursos
@@ -106,9 +106,9 @@ class PrimeiraFila(Habilidade):
     NOME = "Primeira Fila"
     ICONE = "icones/poder_da_amizade.png"
     DISTANCIA = 150
-    BONUS = (1.0, 1.5, 2.0)          # dano a mais em quem está colado; cai com a distância até 150 px
-    DESCRICAO = "Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +110% colados."
-    MELHORIAS = ("Até +165% colados.", "Até +220% colados.")
+    BONUS = (1.0, 1.5, 2.0)          # dano a mais em quem está colado; cai até 0 a 150 px, sem salto na borda
+    DESCRICAO = "Inimigos a menos de 150 px levam mais dano quanto mais perto estiverem: até +100% colados."
+    MELHORIAS = ("Até +150% colados.", "Até +200% colados.")
 
     def aplicar(self, jogador):
         """Nada fixo: o bônus depende da distância de cada inimigo."""
@@ -117,77 +117,102 @@ class PrimeiraFila(Habilidade):
         distancia = inimigo.posicao.distance_to(jogador.posicao)
         if distancia >= self.DISTANCIA:
             return dano
-        return dano * (1 + (1.1 - distancia / self.DISTANCIA) * self.valor(self.BONUS))
+        return dano * (1 + (1 - distancia / self.DISTANCIA) * self.valor(self.BONUS))
 
 
 # ---------------------------------------------------------------- Programador
 
-class LacoDeRepeticao(Habilidade):
-    NOME = "Laço de Repetição"
+class PatoDeBorracha(Habilidade):
+    """Kit da Towa (Devil's Familiar Bibi): o pato de borracha do debug anda com o Programador, junta notas e
+    moedas, atira bolhas e deixa cair café. Com café na garrafa, o teclado e a Virada de Noite batem 1,2x."""
+    NOME = "Pato de Borracha"
     ICONE = "icones/laco_de_repeticao.png"
-    CHANCE = (0.10, 0.18, 0.28)
-    DESCRICAO = "Cada disparo tem 10% de chance de repetir na hora."
-    MELHORIAS = ("18% de chance de repetir.", "28% de chance de repetir.")
-
-    def aplicar(self, jogador):
-        jogador.chance_repeticao += self.valor(self.CHANCE)
-
-
-class Cafeinado(Habilidade):
-    NOME = "Cafeinado"
-    ICONE = "icones/cafeinado.png"
-    DOSES = (20, 40, 60)
-    RECARGA_POR_NIVEL = 0.016        # por nível do aluno
-    RECARGA_MAXIMA = 0.40
-    DESCRICAO = "Armas recarregam 1,6% mais rápido por nível do aluno; a garrafa da Virada leva +20 doses."
-    MELHORIAS = ("A garrafa leva +40 doses.", "A garrafa leva +60 doses.")
-
-    def aplicar(self, jogador):
-        jogador.mult_recarga *= 1 - min(self.RECARGA_MAXIMA, self.RECARGA_POR_NIVEL * (jogador.nivel - 1))
-        jogador.capacidade_cafe += self.valor(self.DOSES)
-
-
-class Compilar(Habilidade):
-    """Gimmick do Programador: escreve código andando e, parado, compila tudo de uma vez."""
-    NOME = "Compilar"
-    ICONE = "icones/compilar.png"
-    LINHAS_POR_SEGUNDO = 10
-    MAXIMO_DE_LINHAS = 200
-    MINIMO_PARA_COMPILAR = 10
-    PARADO = 1.0                     # segundos parado até compilar
-    RAIO = 260
-    FORCA = (1.0, 1.5, 2.0)
-    DESCRICAO = "Andando, acumula linhas de código; parado 1 s, compila: um pulso com o dano acumulado."
-    MELHORIAS = ("O pulso dá 1,5x o acumulado.", "O pulso dá 2x o acumulado.")
+    DANO = (10, 17, 23)              # cada bolha: 75/125/175% do teclado no nível 1
+    BONUS_DO_CAFE = 1.2
+    DESCRICAO = "Um pato de borracha passeia com você, junta notas e moedas, atira 3 bolhas a cada 3 s e deixa " \
+                "cair café. Com café na garrafa, o teclado e a Virada de Noite batem 20% mais forte."
+    MELHORIAS = ("Bolhas mais fortes.", "Bolhas ainda mais fortes.")
 
     def __init__(self):
         super().__init__()
-        self.linhas = 0.0
-        self._parado = 0.0
+        self.pato = None
 
     def aplicar(self, jogador):
-        """Nada fixo: o efeito vem de andar e parar."""
+        """Nada fixo: o pato entra em campo."""
 
     def atualizar(self, dt, jogador, jogo):
-        if jogador.movendo:
-            self.linhas = min(self.MAXIMO_DE_LINHAS, self.linhas + self.LINHAS_POR_SEGUNDO * dt)
-            self._parado = 0.0
-            return
-        self._parado += dt
-        if self._parado >= self.PARADO and self.linhas >= self.MINIMO_PARA_COMPILAR:
-            self.compilar(jogador, jogo)
+        from jogo.ajudantes.ajudantes import PatoDeBorrachaVoando
+        if self.pato is None or not self.pato.ativo:
+            self.pato = PatoDeBorrachaVoando(jogador, self.valor(self.DANO))
+            jogo.adicionar(self.pato)
+        self.pato.dano = self.valor(self.DANO)
+        if jogador.especial.tem_cafe:
+            jogador.adicionar_bonus(BonusTemporario("cafe_na_garrafa", "cafe", self.BONUS_DO_CAFE, 0.2))
 
-    def compilar(self, jogador, jogo):
-        dano = self.linhas * self.valor(self.FORCA) * jogador.multiplicador_dano
-        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO):
-            jogo.causar_dano(inimigo, dano, inimigo.posicao - jogador.posicao, forte=True)
-        jogo.adicionar(OndaDoGrito(jogador, self.RAIO))
-        avisar(jogo, jogador, "COMPILOU!", (120, 230, 120))
-        self.linhas = 0.0
+
+class CodigoOtimizado(Habilidade):
+    """Kit da Towa (Apex Shooter): armas que soltam vários projéteis batem mais forte, e qualquer golpe pode
+    deixar o inimigo um pouco mais lento (acumula até a metade da velocidade)."""
+    NOME = "Código Otimizado"
+    ICONE = "icones/cafeinado.png"
+    BONUS = (1.10, 1.20, 1.30)
+    CHANCE_DE_LENTIDAO = 0.20        # a wiki não dá a chance
+    LENTIDAO = 0.02
+    PISO = 0.50
+    DURACAO = 10.0
+    DESCRICAO = "Armas que soltam vários projéteis dão +10% de dano; cada golpe tem 20% de chance de deixar o " \
+                "inimigo 2% mais lento por 10 s (acumula até a metade da velocidade)."
+    MELHORIAS = ("+20% de dano nas armas de vários projéteis.", "+30% de dano nas armas de vários projéteis.")
+
+    def aplicar(self, jogador):
+        jogador.mult_multiplos *= self.valor(self.BONUS)
+
+    def ao_acertar(self, inimigo, jogador, jogo):
+        if inimigo.ativo and jogo.rng.random() < jogador.chance(self.CHANCE_DE_LENTIDAO):
+            inimigo.acumular_lentidao(self.LENTIDAO, self.PISO, self.DURACAO)
+
+
+class Deadline(Habilidade):
+    """Kit da Towa (Mad Devilish): com inimigo colado, o prazo aperta; quando a barra enche, ela estoura em volta do
+    Programador e joga todo mundo longe."""
+    NOME = "Deadline"
+    ICONE = "icones/compilar.png"
+    RAIO = (50, 60, 70)              # da borda do corpo do aluno
+    ENCHE_POR_SEGUNDO = 25           # a wiki não diz quão rápido enche
+    MAXIMO = 100
+    DANO = (20, 23, 27)              # 150/175/200% do teclado no nível 1
+    RAIO_DO_ESTOURO = 150
+    EMPURRAO = 420
+    DESCRICAO = "Com inimigos a até 50 px, o prazo aperta; com a barra cheia, ele estoura em volta de você e " \
+                "joga todos longe."
+    MELHORIAS = ("Aperta a até 60 px; estouro mais forte.", "Aperta a até 70 px; estouro ainda mais forte.")
+
+    def __init__(self):
+        super().__init__()
+        self.prazo = 0.0
+
+    def aplicar(self, jogador):
+        """Nada fixo: o efeito vem de deixar os inimigos chegarem perto."""
+
+    def atualizar(self, dt, jogador, jogo):
+        raio = self.valor(self.RAIO) + jogador.raio
+        if any(i.ALVO_DA_MIRA for i in jogo.inimigos_proximos(jogador.posicao, raio)):
+            self.prazo = min(self.MAXIMO, self.prazo + self.ENCHE_POR_SEGUNDO * dt)
+        if self.prazo >= self.MAXIMO:
+            self.estourar(jogador, jogo)
+
+    def estourar(self, jogador, jogo):
+        dano = self.valor(self.DANO) * jogador.multiplicador_dano
+        for inimigo in jogo.inimigos_proximos(jogador.posicao, self.RAIO_DO_ESTOURO):
+            jogo.causar_dano(inimigo, dano, forte=True)
+            inimigo.empurrar(inimigo.posicao - jogador.posicao, self.EMPURRAO)
+        jogo.adicionar(EstouroDoPrazo(jogador, self.RAIO_DO_ESTOURO))
+        avisar(jogo, jogador, "DEADLINE!", (255, 90, 70))
+        self.prazo = 0.0
 
     @property
     def contador(self):
-        return f"LINHAS {int(self.linhas)}"
+        return f"PRAZO {int(self.prazo)}%"
 
 
 # ---------------------------------------------------------------- Mestre de RPG
@@ -534,7 +559,7 @@ class CarroLotado(HabilidadeComRelogio):
             jogador.adicionar_bonus(BonusTemporario("lotado", "dano", 1 + bonus, self.INTERVALO_DE_CONFERENCIA + 0.2))
 
 
-HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, LacoDeRepeticao, Cafeinado, Compilar,
+HABILIDADES = (Spoiler, OmaeWaMouShindeiru, PrimeiraFila, PatoDeBorracha, CodigoOtimizado, Deadline,
                RolagemDeIniciativa, FichaDePersonagem, TesteDeResistencia, PlantaoDeDuvidas, Gabarito,
                HorarioDeAtendimento, Reflexo, FramePerfect, Combo, SedeDeAprender, VeteranoCamarada, PerdidoNoCampus,
                CaronaSolidaria, Buzina, CarroLotado)
