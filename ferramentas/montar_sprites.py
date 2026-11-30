@@ -59,7 +59,6 @@ RECEITA = [
     ("mascotes.png", "claude", "mover", 4, 30, {"linha": (1, 2)}),
     ("fusca_mover.png", "fusca", "mover", 4, 52, {}),
     ("cobra_nota.png", "cobra", "mover", 4, 20, {"linha": (0, 2)}),
-    ("cobra_nota.png", "nota", "mover", 4, 22, {"linha": (1, 2)}),
     ("bandeira_parado.png", "bandeira", "parado", 4, 120, {"ancora": "esquerda"}),
     ("portal_ufj.png", "portal_ufj", "parado", 1, 240, {}),
     ("decoracoes.png", "palmeira", "parado", 5, 190, {"faixa": (0.0, 0.212)}),

@@ -77,6 +77,9 @@ KITS = {
         ("alfinete_e_faisca_6q.png", (1,), "alfinete_gps", "voar", 34),
         ("alfinete_e_faisca_6q.png", (3, 4, 5), "faisca_calouro", "explodir", 56),
     ),
+    "geral": (                                  # o que não é de uma classe só
+        ("orbe_xp_6q.png", range(6), "nota", "mover", 22),   # a experiência: orbe azul, não moeda
+    ),
     "cara_da_carona": (
         ("fusca_e_faisca_6q.png", (0, 1, 2), "fusca_arrancando", "correr", 34, "base"),
         ("fusca_e_faisca_6q.png", (3, 4, 5), "faisca_carona", "explodir", 56),
