@@ -176,7 +176,7 @@ Uma fase só, `Semestre(Fase)`, com a linha do tempo inteira. O calendário (`CA
 
 ## 10. Testes
 
-`pytest -q` roda 190 testes sem abrir janela, um arquivo por assunto em `testes/`. Antes de qualquer commit, todos têm que passar.
+`pytest -q` roda 855 testes sem abrir janela, um arquivo por assunto em `testes/`. Antes de qualquer commit, todos têm que passar.
 
 ## 11. O que ainda está aberto
 

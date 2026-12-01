@@ -193,4 +193,6 @@ Pedido do Thaller: manter os kits dos personagens originais do HoloCure (mecâni
 
 ## Limpeza e documentação (último commit antes da revisão final)
 
+Feita no fim do M6 (30/11): a busca por imagens sem uso achou só o `icones/caneta_bic.png` (os prédios, as plantações e os baús são carregados por nome montado, pelo `mapa_ufj.json` e por número); a busca pelos nomes que saíram (das listas abaixo e das classes antigas do M6) só acha o teste que confere que os itens antigos sumiram; `PENDENCIAS.md`, `registro_ia.md`, `textos_do_jogo.md`, o guia e o `AGENTS.md` em dia, com a receita "Mini-chefe novo com fase 2" que faltava.
+
 README (calendário de provas, classes com habilidades, controles); AGENTS.md (mapa do código, receitas "Habilidade nova" e "Mini-chefe novo com fase 2", classe com `criar_habilidades()`); `docs/PENDENCIAS.md` em dia; diagrama `.mmd` com `Habilidade`, `Semestre` e `GarrafaDeCafe`; linha no registro de IA. Grep por nomes removidos (Prova, DURACAO_PROVA, Passiva, Speedrun, TroteReverso, CadernoDeResumos, RelogioDePulso, ModoSemFim, sem_fim) só pode achar o que é intencional. Apagar imagens que nada mais carrega.

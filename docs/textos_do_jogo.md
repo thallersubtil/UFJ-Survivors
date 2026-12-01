@@ -24,7 +24,7 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 
 ### Mestre de RPG
 - Descrição: Equilibrado. Joga dados que quicam e vive de críticos.
-- Vida: 60 | Velocidade: 205
+- Vida: 75 | Velocidade: 205
 - Arma inicial (exclusiva): Dado de 20 Lados
 - Habilidade: Crítico Natural — Depois de um crítico, rola o crítico de novo: se sair, o golpe dá 3x o dano em vez de 2x. | O crítico natural dá 4x o dano. | O crítico natural dá 5x o dano.
 - Habilidade: Imobilizar Pessoa — Cada golpe tem 10% de chance de prender o inimigo no lugar por 2 s. | 15% de chance. | 20% de chance.
