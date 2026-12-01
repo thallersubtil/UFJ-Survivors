@@ -24,10 +24,10 @@ classDiagram
         +armas: list~Arma~
         +itens: list~Item~
         +especial: Especial
-        +passiva: Passiva
+        +habilidades: list~Habilidade~
         +chance_critico: float
         +criar_arma_inicial()* Arma
-        +criar_passiva()* Passiva
+        +criar_habilidades()* list~Habilidade~
         +criar_especial()* Especial
         +ganhar_experiencia(q) int
         +aplicar_colab(receita, jogo)
@@ -54,7 +54,6 @@ classDiagram
     class PiCambaleante
     class Ponteiro
     class PilhaAA
-    class MonitorPossuido
     class PenteDeRAM
     class Chefe {
         <<abstract>>
@@ -82,6 +81,7 @@ classDiagram
         +chamada(chefe, jogo, n)
     }
     class CalculoI
+    class CalculoII
     class ArquiteturaDeComputadores
     class EstruturaDeDadosEmC
     class TransformacaoDigital
@@ -105,6 +105,11 @@ classDiagram
     class Coletavel {
         <<abstract>>
         +ao_coletar(jogo)*
+        +puxar_experiencia()
+    }
+    class ObjetoQuebravel {
+        <<abstract>>
+        +ao_morrer(jogo)
     }
     class Efeito {
         <<abstract>>
@@ -118,11 +123,11 @@ classDiagram
     }
     class ArmaDeDisparo {
         <<abstract>>
-        -_municao: float
-        +municao: float «property»
+        -_espera: float
+        +espera: float «property»
         +disparar(jogo, dono)* bool
     }
-    class ArmaSemMunicao {
+    class ArmaContinua {
         <<abstract>>
     }
     class Colab {
@@ -140,12 +145,37 @@ classDiagram
         +cargas: int
         +cargas_maximas: int «property»
         +ativar(dono, jogo)*
+        +agir(dt, dono, jogo)
+        +medidor_extra «property»
+        +tem_cafe «property»
     }
-    class Passiva {
+    class ViradaDeNoite {
+        +garrafa: GarrafaDeCafe
+        +agir(dt, dono, jogo)
+        +ao_pegar_cafe(dono, jogo)
+    }
+    class GarrafaDeCafe {
+        -_municao: int
+        +municao: int «property»
+        +capacidade: int «property»
+        +gastar(doses) bool
+        +encher()
+    }
+    class ReageAoJogo {
+        +atualizar(dt, jogador, jogo)
+        +ao_acertar(inimigo, jogador, jogo)
+        +ao_eliminar(inimigo, jogador, jogo)
+        +ao_ser_atingido(dano, jogador, jogo, atacante) float
+        +ao_rolar(jogador, jogo)
+    }
+    class Habilidade {
         <<abstract>>
+        +nivel: int «property»
         +aplicar(jogador)*
     }
-    class InstintoOtaku
+    class Spoiler
+    class PatoDeBorracha
+    class CriticoNatural
     class Rolamento {
         +rolando: bool
         +iniciar(direcao) bool
@@ -186,26 +216,33 @@ classDiagram
     class DadoDoMestre
     class Jogo {
         +entidades: list~Entidade~
-        +fases: list~Fase~
+        +fase: Fase
+        +chefes: list~Chefe~
         +a_partir_de(classe, opcoes)$ Jogo
-        +concluir_fase()
+        +iniciar_chefe(chefe, prova)
+        +aprovar(chefe)
         +atualizar(dt)
         +causar_dano(inimigo, dano)
     }
     class Fase {
         <<abstract>>
         +criar_eventos()* list
+        +escala_dificuldade «property»
+        +furia «property»
+        +alvo_de_inimigos() int
         +posicao_de_nascimento(jogo)$
     }
-    class Prova {
-        <<abstract>>
-        +CHEFE: str
+    class Semestre {
+        +provas: tuple~ProvaMarcada~
         +APRESENTACOES: tuple
-        +adiantar_para_o_chefe()
+        +escala_dificuldade «property»
+        +adiantar_para_a_prova(prova)
     }
-    class ProvaDeCalculo
-    class ProvaDeArquiteturaEED
-    class ProvaDeTDEPOO
+    class ProvaMarcada {
+        +hora: float
+        +chefe: str
+        +materia: str
+    }
     class Placar {
         -_pontos: int
         +pontos: int «property»
@@ -245,11 +282,11 @@ classDiagram
     }
     class Decoracao
     class OpcoesDePartida {
-        +provas: tuple
+        +prova: ProvaMarcada
         +treino: bool
         +direto_no_chefe: bool
         +imortal: bool
-        +criar_fases() list
+        +criar_fase() Semestre
     }
     class Animador {
         +atual: str
@@ -275,7 +312,14 @@ classDiagram
     Jogador <|-- Gamer
     Jogador <|-- Calouro
     Jogador <|-- CaraDaCarona
-    Passiva <|-- InstintoOtaku
+    ReageAoJogo <|-- Habilidade
+    ReageAoJogo <|-- Item
+    Habilidade <|-- Spoiler
+    Habilidade <|-- PatoDeBorracha
+    Habilidade <|-- CriticoNatural
+    Especial <|-- RodadaExtra
+    Especial <|-- ViradaDeNoite
+    ViradaDeNoite *-- GarrafaDeCafe
     Inimigo <|-- Bug
     Inimigo <|-- CalculadoraBrava
     Inimigo <|-- MouseDeBolinha
@@ -284,8 +328,8 @@ classDiagram
     Inimigo <|-- PiCambaleante
     Inimigo <|-- Ponteiro
     Inimigo <|-- PilhaAA
-    Inimigo <|-- MonitorPossuido
     Inimigo <|-- MiniChefe
+    Inimigo <|-- ObjetoQuebravel
     MiniChefe <|-- TiaDaCantina
     MiniChefe <|-- Vigilante
     MiniChefe <|-- Bibliotecaria
@@ -295,6 +339,7 @@ classDiagram
     MiniChefe <|-- GraoMestreDoCulto
     MiniChefe <|-- GoticaTrevosa
     MiniChefe <|-- ETDeVarginha
+    MiniChefe <|-- LeaoDoProerd
     MiniChefe <|-- Motorizado
     Motorizado <|-- LoiraDaOdontologia
     Motorizado <|-- Agroboy
@@ -311,6 +356,7 @@ classDiagram
     ChefePossuido <|-- ProfessoraDeTDEPOO
     ChefePossuido *-- Materia
     Materia <|-- CalculoI
+    Materia <|-- CalculoII
     Materia <|-- ArquiteturaDeComputadores
     Materia <|-- EstruturaDeDadosEmC
     Materia <|-- TransformacaoDigital
@@ -321,15 +367,13 @@ classDiagram
     Projetil <|-- ProjetilDoHeroi
     Projetil <|-- ProjetilInimigo
     Arma <|-- ArmaDeDisparo
-    Arma <|-- ArmaSemMunicao
+    Arma <|-- ArmaContinua
     Arma <|-- Colab
-    Fase <|-- Prova
-    Prova <|-- ProvaDeCalculo
-    Prova <|-- ProvaDeArquiteturaEED
-    Prova <|-- ProvaDeTDEPOO
+    Fase <|-- Semestre
+    Semestre o-- ProvaMarcada : calendário
 
     Jogo *-- Jogador
-    Jogo *-- Fase : 3 provas
+    Jogo *-- Fase : o semestre
     Jogo *-- Placar
     Jogo *-- Mapa
     Mapa <|-- MapaUFJ
@@ -344,7 +388,7 @@ classDiagram
     Jogador *-- Arma
     Jogador *-- Item
     Jogador *-- Especial
-    Jogador *-- Passiva
+    Jogador *-- Habilidade : 0..3
     Jogador *-- Rolamento
     Jogador o-- Melhoria
     Progresso ..> Melhoria : compra

@@ -1,42 +1,40 @@
-from jogo.ajudantes.ajudantes import FuscaVeiculo
-from jogo.armas.arma import ArmaSemMunicao
+"""Fusca Azul: a arma exclusiva do Cara da Carona. Kit da Subaru (Baseball Pitch): um fusquinha azul arranca em
+linha reta, muito rápido, na direção do inimigo mais perto (ou da mira), atropelando quem estiver no caminho."""
+from jogo.ajudantes.golpes import FuscaArrancando
+from jogo.armas.arma import ArmaDeDisparo
 from jogo.nucleo.recursos import Recursos
 
-from jogo.formas_supremas import FuscaMonstro
 
-
-class FuscaAzul(ArmaSemMunicao):
+class FuscaAzul(ArmaDeDisparo):
     NOME = "Fusca Azul"
     ICONE = "sprites/fusca.png"
-    DESCRICAO = "Um fusca azul atravessa a tela. Quem é atropelado sai socando os outros inimigos."
+    DESCRICAO = "Um fusquinha azul arranca em linha reta no inimigo mais perto e atropela até 3 inimigos."
+    EXCLUSIVA = True
     ATRIBUTOS = {
-        "recarga": (7.0, 6.0, 5.0, 2.8),
-        "quantidade": (1, 2, 2, 2),
-        "possessao": (3.0, 3.5, 4.5, 7.0),
-        "dano": (8, 12, 17, 30),
+        "dano": (18, 21, 21, 34),              # 140/168/168% (1% = 0,125, como o Calouro); o 4º com a regra das supremas
+        "perfuracao": (3, 3, 3, 8),
+        "velocidade": (480, 480, 960, 960),    # 8 e 16 px por quadro
+        "raio": (14, 14, 14, 16),              # área 1,2 e 1,4
+        "recarga": (1.0, 0.7, 0.35, 0.35),     # 60, 42 e 21 quadros
     }
     MELHORIAS = (
-        "Mais 1 fusca, possessão mais longa e recarga menor.",
-        "Mais dano, possessão mais longa e recarga menor.",
-        "FUSCA MONSTRO: dois fuscas de rodas gigantes cruzam a tela esmagando várias vezes quem fica embaixo; possessão de 7 s.",
+        "Mais dano, e o fusca arranca 30% mais cedo.",
+        "O fusca corre o dobro, empurra quem atropela e arranca na metade do tempo.",
+        "FUSCA TURBO: maior, atropela até 8 inimigos e tem o dobro do dano logo na arrancada.",
     )
+    DURACAO = 2.0                              # 120 quadros: atravessa a tela
+    ALCANCE_DA_MIRA = 700
+    NIVEL_DO_EMPURRAO = 3                      # o empurrão chega no nível 4 do HoloCure (o nosso 3)
 
-    def __init__(self):
-        super().__init__()
-        self._espera = 2.0
+    @property
+    def ALCANCE(self):
+        """Até onde o fusca chega (o robô do simulador lê isto): 960 px, 1920 px a partir do nível 3."""
+        return self.valor("velocidade") * self.DURACAO
 
-    def atualizar(self, dt, jogo, dono):
-        self._espera -= dt
-        if self._espera <= 0:
-            self._soltar(jogo, dono)
-            self._espera = self.valor("recarga") * dono.multiplicador_recarga
-
-    def _soltar(self, jogo, dono):
-        tela = jogo.camera.retangulo
-        for _ in range(self.valor("quantidade")):
-            da_esquerda = jogo.rng.random() < 0.5
-            y = jogo.rng.uniform(tela.top + 60, tela.bottom - 40)
-            x = tela.left - 120 if da_esquerda else tela.right + 120
-            self.lancar(jogo, (FuscaMonstro if self.no_maximo else FuscaVeiculo)((x, y), 1 if da_esquerda else -1, self.valor("possessao"),
-                                        self.valor("dano") * dono.multiplicador_dano))
-        Recursos.tocar("buzina", 0.5)
+    def disparar(self, jogo, dono):
+        direcao = self.rumo_do_ataque(jogo, dono, self.ALCANCE_DA_MIRA)
+        self.lancar(jogo, FuscaArrancando(dono.posicao + direcao * 20, direcao * self.valor("velocidade"),
+                                          self.valor("dano") * dono.multiplicador_dano, self.valor("perfuracao"),
+                                          self.valor("raio"), self.DURACAO,
+                                          empurra=self.nivel >= self.NIVEL_DO_EMPURRAO, turbo=self.no_maximo))
+        Recursos.tocar("disparo", 0.08)

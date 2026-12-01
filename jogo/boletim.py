@@ -1,4 +1,4 @@
-"""Boletim do semestre: uma nota por prova, calculada a partir do que aconteceu na partida."""
+"""Boletim do semestre: uma nota por prova do calendário, calculada a partir do que aconteceu na partida."""
 from dataclasses import dataclass
 
 
@@ -22,7 +22,7 @@ class Boletim:
     NOTA_MAXIMA_REPROVADO = 5.9
 
     def __init__(self, jogo):
-        self.linhas = [self._linha(jogo, i, fase) for i, fase in enumerate(jogo.fases)]
+        self.linhas = [self._linha(jogo, prova) for prova in jogo.fase.provas]
 
     @staticmethod
     def nota_de_aprovacao(jogador):
@@ -30,23 +30,28 @@ class Boletim:
         return round(Boletim.MEDIA_PARA_PASSAR + 4 * max(0.0, jogador.vida / jogador.vida_maxima), 1)
 
     @staticmethod
-    def nota_de_reprovacao(jogo):
-        """Caiu na prova: até 4 pelo tempo que aguentou; se o chefe já estava lá, de 4 a 5,9 pelo dano nele."""
-        chefe = jogo.chefe
-        if chefe is not None and chefe.ativo:
-            return round(4 + (Boletim.NOTA_MAXIMA_REPROVADO - 4) * (1 - chefe.vida / chefe.vida_maxima), 1)
-        return round(4 * min(1.0, jogo.fase.tempo / jogo.fase.DURACAO), 1)
+    def nota_contra_o_chefe(chefe):
+        """Caiu com o chefe da prova em campo: de 4 a 5,9, pelo dano que já tinha feito nele."""
+        return round(4 + (Boletim.NOTA_MAXIMA_REPROVADO - 4) * (1 - chefe.vida / chefe.vida_maxima), 1)
+
+    @staticmethod
+    def nota_pelo_tempo(prova, tempo):
+        """Caiu antes de o chefe chegar: até 4, pelo tempo daquela prova que aguentou."""
+        duracao = max(1.0, prova.hora - prova.inicio)
+        return round(4 * min(1.0, max(0.0, tempo - prova.inicio) / duracao), 1)
 
     @classmethod
-    def _linha(cls, jogo, i, fase):
-        disciplina = (getattr(fase, "ROTULO", "") or fase.MATERIA or fase.NOME).replace(" -> ", " e ")
-        notas = getattr(jogo, "notas", [])
-        if i < len(notas):
-            return LinhaDoBoletim(disciplina, notas[i], "APROVADO")
-        if i == jogo.indice_fase and jogo.venceu:          # venceu sem a nota guardada (não deveria acontecer)
-            return LinhaDoBoletim(disciplina, cls.nota_de_aprovacao(jogo.jogador), "APROVADO")
-        if i == jogo.indice_fase and not jogo.venceu:
-            return LinhaDoBoletim(disciplina, cls.nota_de_reprovacao(jogo), "REPROVADO")
+    def _linha(cls, jogo, prova):
+        """A linha da `prova`. Como os chefes chegam no relógio, pode haver mais de uma em aberto: toda
+        prova cujo chefe está vivo conta como reprovada, e a que ainda corria também."""
+        disciplina = prova.rotulo.replace(" -> ", " e ")
+        if prova in jogo.notas:
+            return LinhaDoBoletim(disciplina, jogo.notas[prova], "APROVADO")
+        chefe = jogo.chefe_da_prova(prova)
+        if chefe is not None:
+            return LinhaDoBoletim(disciplina, cls.nota_contra_o_chefe(chefe), "REPROVADO")
+        if prova.inicio <= jogo.fase.tempo < prova.hora:
+            return LinhaDoBoletim(disciplina, cls.nota_pelo_tempo(prova, jogo.fase.tempo), "REPROVADO")
         return LinhaDoBoletim(disciplina, None, "NÃO CURSOU")
 
     @property

@@ -30,6 +30,8 @@ class Projetil(Entidade, ABC):
         self.tempo += dt
         self.animador.atualizar(dt)
         if self.tempo >= self.DURACAO or not jogo.arena.collidepoint(self.posicao):
+            if self.tempo >= self.DURACAO:
+                self.ao_acabar(jogo)
             self.remover()
             return
         self.mover(dt)
@@ -37,6 +39,9 @@ class Projetil(Entidade, ABC):
 
     def mover(self, dt):
         self.posicao += self.velocidade * dt
+
+    def ao_acabar(self, jogo):
+        """Gancho: o tempo do projétil acabou (o visto supremo da Caneta estoura aqui)."""
 
     @abstractmethod
     def verificar_colisao(self, jogo):
@@ -62,15 +67,45 @@ class ProjetilDoHeroi(Projetil):
             if inimigo in self.atingidos:
                 continue
             self.atingidos.add(inimigo)
-            jogo.causar_dano(inimigo, self.dano, self.velocidade)
+            self.ferir(inimigo, jogo)
             self.ao_acertar(inimigo, jogo)
             self.perfuracao -= 1
             if self.perfuracao <= 0:
                 self.remover()
                 return
 
+    def ferir(self, inimigo, jogo, empurrar=True):
+        """Fere o inimigo como projétil: o dano passa pelo que reforça projéteis e o acerto avisa quem reage a
+        projéteis (Código Otimizado), o que golpes, áreas e ajudantes não fazem."""
+        jogador = jogo.jogador
+        jogo.causar_dano(inimigo, jogador.dano_de_projetil(self.dano), self.velocidade if empurrar else None)
+        jogador.avisar_acerto_de_projetil(inimigo, jogo)
+
     def ao_acertar(self, inimigo, jogo):
         """Gancho para projéteis com efeito extra ao acertar."""
+
+
+class ProjetilQueAtravessa(ProjetilDoHeroi):
+    """Projétil que atravessa todo mundo; o mesmo inimigo só leva de novo depois de INTERVALO_POR_INIMIGO
+    segundos (o dado do Mestre, o visto da Caneta)."""
+
+    INTERVALO_POR_INIMIGO = 1 / 6
+
+    def __init__(self, posicao, velocidade, dano, raio=10):
+        super().__init__(posicao, velocidade, dano, perfuracao=10 ** 6, raio=raio)
+        self._ultimo_golpe = {}               # inimigo -> quando levou o último golpe deste projétil
+
+    def verificar_colisao(self, jogo):
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
+            quando = self._ultimo_golpe.get(inimigo)
+            if quando is not None and self.tempo - quando < self.INTERVALO_POR_INIMIGO:
+                continue
+            self._ultimo_golpe[inimigo] = self.tempo
+            self.ao_ferir(inimigo, jogo)
+
+    def ao_ferir(self, inimigo, jogo):
+        """Fere o inimigo; quem herda acrescenta o que acontece depois (quicar, faísca)."""
+        self.ferir(inimigo, jogo)
 
 
 class ProjetilDivisivel(ProjetilDoHeroi):
@@ -213,32 +248,3 @@ class PequiArremessado(ProjetilDoHeroi):
         jogo.adicionar(estouro)
 
 
-class ControleRicochete(ProjetilDoHeroi):
-    """Controle do Gamer: ao acertar, ricocheteia para o inimigo mais perto que ainda não levou."""
-
-    IMAGEM = "sprites/controle.png"
-    ALTURA = 22
-    DURACAO = 1.6
-    ALCANCE_RICOCHETE = 320
-
-    def __init__(self, posicao, velocidade, dano, ricochetes=1):
-        super().__init__(posicao, velocidade, dano, perfuracao=1, raio=12)
-        self.ricochetes = ricochetes
-
-    def angulo_desenho(self):
-        return self.tempo * 720
-
-    def ao_acertar(self, inimigo, jogo):
-        if self.ricochetes <= 0:
-            return
-        candidatos = [e for e in jogo.inimigos_proximos(inimigo.posicao, self.ALCANCE_RICOCHETE)
-                      if e is not inimigo and e not in self.atingidos]
-        if not candidatos:
-            return
-        proximo = min(candidatos, key=lambda e: e.posicao.distance_squared_to(inimigo.posicao))
-        rumo = proximo.posicao - self.posicao
-        if rumo.length_squared() > 0:
-            self.velocidade = rumo.normalize() * self.velocidade.length()
-        self.ricochetes -= 1
-        self.perfuracao += 1         # o acerto que ricocheteia não gasta o controle
-        self.tempo = 0.0

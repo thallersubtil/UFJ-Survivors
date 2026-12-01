@@ -8,11 +8,11 @@ from jogo.armas.chatgpt import MascoteChatGPT
 from jogo.armas.claude import MascoteClaude
 from jogo.armas.cobra_python import CobraPython
 from jogo.armas.colabs import Colab
-from jogo.armas.controle import Controle
-from jogo.armas.fusca import FuscaAzul
+from jogo.armas.corrente_whatsapp import CorrenteDeWhatsApp
 from jogo.armas.gemini import Gemini
 from jogo.armas.pequi import PequiExplosivo
 from jogo.armas.quadro_branco import QuadroBranco
+from jogo.armas.regua import ReguaDeUmMetro
 from jogo.armas.wifi import WifiEduroam
 from jogo.itens.itens import ITENS
 
@@ -34,8 +34,9 @@ class Opcao:
 
 
 class Progressao:
-    ARMAS = (CobraPython, Caramelo, MascoteChatGPT, MascoteClaude, Gemini, FuscaAzul, PequiExplosivo, WifiEduroam,
-             Apostila, QuadroBranco, Controle)
+    # Só as armas comuns: a arma inicial de cada classe é exclusiva dela (EXCLUSIVA) e nunca vem nas cartas.
+    ARMAS = (CobraPython, Caramelo, MascoteChatGPT, MascoteClaude, Gemini, PequiExplosivo, WifiEduroam, Apostila,
+             QuadroBranco, ReguaDeUmMetro, CorrenteDeWhatsApp)
     ITENS = ITENS
 
     PESO_DESBLOQUEADO = 0.7         # o que foi comprado na loja começa um pouco mais raro
@@ -64,7 +65,7 @@ class Progressao:
         if len(jogador.armas) < jogador.MAX_ARMAS:
             tem = {type(a) for a in jogador.armas} | jogador.armas_em_colab
             for classe in Progressao.ARMAS:
-                if classe not in tem and classe.liberada(jogador.desbloqueios):
+                if classe not in tem and not classe.EXCLUSIVA and classe.liberada(jogador.desbloqueios):
                     opcoes.append(Opcao(classe.NOME, classe.DESCRICAO, classe.ICONE, "NOVA", "nova",
                                         lambda j, jogo, c=classe: j.adicionar_arma(c()),
                                         peso=Progressao._peso(classe), origem=classe))
@@ -73,6 +74,17 @@ class Progressao:
                 opcoes.append(Opcao(item.NOME, item.descricao_proxima(), item.ICONE, f"nível {item.nivel + 1}",
                                     "melhoria", lambda j, jogo, i=item: j.subir_nivel_item(i),
                                     item.SO_AO_SUBIR_DE_NIVEL, Progressao._peso(type(item)), type(item)))
+        for habilidade in jogador.habilidades:
+            if not habilidade.no_maximo:
+                rotulo = "NÍVEL MÁXIMO!" if habilidade.nivel + 1 == habilidade.NIVEL_MAXIMO else f"nível {habilidade.nivel + 1}"
+                opcoes.append(Opcao(habilidade.NOME, habilidade.descricao_proxima(), habilidade.ICONE, rotulo,
+                                    "melhoria", lambda j, jogo, h=habilidade: j.subir_nivel_habilidade(h),
+                                    peso=habilidade.PESO, origem=type(habilidade)))
+        for habilidade in jogador.habilidades_da_classe:
+            if habilidade not in jogador.habilidades:
+                opcoes.append(Opcao(habilidade.NOME, habilidade.DESCRICAO, habilidade.ICONE, "HABILIDADE", "nova",
+                                    lambda j, jogo, h=habilidade: j.adicionar_habilidade(h),
+                                    peso=habilidade.PESO, origem=type(habilidade)))
         if len(jogador.itens) < jogador.MAX_ITENS:
             tem = {type(i) for i in jogador.itens}
             for classe in Progressao.ITENS:
@@ -82,23 +94,23 @@ class Progressao:
                                         classe.SO_AO_SUBIR_DE_NIVEL, Progressao._peso(classe), classe))
         return opcoes
 
-    @staticmethod
-    def opcao_lanche():
-        return Opcao("Lanche da Cantina", "Recupera 30 de vida.", "legado/itens/potion_hp.png", "", "atributo",
-                     lambda j, jogo: j.curar(30))
+    CURA_NO_MAXIMO = 0.30           # fração da vida máxima que a carta de vida recupera
+    MOEDAS_NO_MAXIMO = 50           # moedas da outra carta, sem multiplicador nenhum
 
     @staticmethod
-    def opcoes_de_atributo():
-        """Cartas para quando não sobra arma nem item para oferecer (todas as vagas no máximo ou banidas)."""
-        return [
-            Opcao("Estudo Extra", "+5% de dano pelo resto da partida.", "icones/caderno.png", "", "atributo",
-                  lambda j, jogo: j.ganhar_atributo("dano", 0.05)),
-            Opcao("Café Reforçado", "Armas recarregam 5% mais rápido pelo resto da partida.", "icones/garrafa.png",
-                  "", "atributo", lambda j, jogo: j.ganhar_atributo("recarga", 0.05)),
-            Opcao("Fôlego", "+10 de vida máxima pelo resto da partida.", "icones/mochila.png", "", "atributo",
-                  lambda j, jogo: j.ganhar_atributo("vida", 10)),
-            Progressao.opcao_lanche(),
-        ]
+    def opcao_lanche():
+        return Opcao("Lanche da Cantina", "Recupera 30% da vida máxima.", "legado/itens/potion_hp.png", "", "maximo",
+                     lambda j, jogo: j.curar(j.vida_maxima * Progressao.CURA_NO_MAXIMO))
+
+    @staticmethod
+    def opcao_bolsa():
+        return Opcao("Bolsa de Monitoria", f"Ganha {Progressao.MOEDAS_NO_MAXIMO} moedas.", "icones/moeda.png", "",
+                     "maximo", lambda j, jogo: jogo.placar.adicionar_moedas(Progressao.MOEDAS_NO_MAXIMO))
+
+    @staticmethod
+    def opcoes_no_maximo():
+        """Cartas de quem não tem mais o que melhorar (tudo no nível máximo ou banido): vida ou moedas."""
+        return [Progressao.opcao_lanche(), Progressao.opcao_bolsa()]
 
     @staticmethod
     def sortear_com_peso(opcoes, quantidade, rng):
@@ -116,7 +128,7 @@ class Progressao:
         colabs = [o for o in candidatas if o.tipo == "colab"][:quantidade]
         outras = [o for o in candidatas if o.tipo != "colab"]
         escolhidas = colabs + Progressao.sortear_com_peso(outras, quantidade - len(colabs), rng)
-        return escolhidas or Progressao.sortear_com_peso(Progressao.opcoes_de_atributo(), quantidade, rng)
+        return escolhidas or Progressao.opcoes_no_maximo()
 
     @staticmethod
     def premio_bau(jogador, rng):

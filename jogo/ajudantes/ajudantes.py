@@ -1,13 +1,15 @@
-"""Ajudantes: coisas que as armas colocam na arena (cachorro, fusca, mascotes)."""
+"""Ajudantes: coisas que as armas colocam na arena (cachorro, mascotes, o veterano)."""
 import math
 from abc import ABC
 
 import pygame
 
+from jogo.coletaveis.coletaveis import CopoDeCafe
 from jogo.nucleo.animacao import Animador
 from jogo.nucleo.desenho import desenhar_sprite
 from jogo.nucleo.entidade import Entidade
 from jogo.nucleo.recursos import Recursos
+from jogo.projeteis.projeteis import ProjetilDoHeroi
 
 
 class Ajudante(Entidade, ABC):
@@ -98,85 +100,6 @@ class MascoteFlutuante(Ajudante):
             cheio = fundo.copy()
             cheio.width = round(fundo.width * self.barra())
             pygame.draw.rect(tela, (240, 140, 70), cheio)
-
-
-class FuscaVeiculo(Ajudante):
-    """Fusca azul que atravessa a tela buzinando e possui quem atropela."""
-
-    IMAGEM = "sprites/fusca.png"
-    PASTA_SPRITE = "fusca"
-    ALTURA = 56
-    VELOCIDADE = 650
-
-    def __init__(self, posicao, sentido, possessao, dano):
-        super().__init__(posicao, 34)
-        self.sentido = sentido
-        self.possessao = possessao
-        self.dano = dano
-        self.tempo = 0.0
-        self.animador = self.criar_animador()
-        self._atingidos = set()
-
-    def atualizar(self, dt, jogo):
-        self.tempo += dt
-        self.animador.atualizar(dt)
-        self.posicao.x += self.sentido * self.VELOCIDADE * dt
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            if inimigo in self._atingidos:
-                continue
-            self._atingidos.add(inimigo)
-            inimigo.possuir(self.possessao)
-            jogo.causar_dano(inimigo, self.dano, pygame.Vector2(self.sentido, -0.3))
-        if self.tempo > 0.5 and not jogo.camera.visivel(self.posicao, 300):
-            self.remover()
-
-    def desenhar(self, tela, camera):
-        imagem = self.animador.quadro_atual
-        desenhar_sprite(tela, camera, imagem, self.posicao, aura=self.aura, espelhar=self.sentido < 0,
-                        deslocamento_y=abs(math.sin(self.tempo * 30)) * 2)
-
-
-class FuscaCircular(Ajudante):
-    """Um Caramelo dirigindo um fusca em círculo em volta do herói, atropelando e possuindo inimigos."""
-
-    IMAGEM = "sprites/caramelo_no_fusca.png"
-    PASTA_SPRITE = "caramelo_no_fusca"
-    ALTURA = 64
-    ESPERA_ATROPELO = 0.4
-
-    def __init__(self, dono, arma, angulo=0.0):
-        super().__init__(dono.posicao, 36)
-        self.dono = dono
-        self.arma = arma
-        self.angulo = angulo
-        self.tempo = 0.0
-        self.animador = self.criar_animador()
-        self.olhando_esquerda = False
-        self._atropelados = {}
-
-    def atualizar(self, dt, jogo):
-        self.tempo += dt
-        self.animador.atualizar(dt)
-        self.angulo += self.arma.valor("velocidade") * dt
-        nova = self.dono.posicao + pygame.Vector2(math.cos(self.angulo), math.sin(self.angulo)) * self.arma.valor("raio")
-        self.olhando_esquerda = math.sin(self.angulo) > 0          # anda no sentido da volta
-        self.posicao = nova
-        for chave in list(self._atropelados):
-            self._atropelados[chave] -= dt
-            if self._atropelados[chave] <= 0:
-                del self._atropelados[chave]
-        for inimigo in jogo.inimigos_proximos(self.posicao, self.raio):
-            if inimigo in self._atropelados:
-                continue
-            self._atropelados[inimigo] = self.ESPERA_ATROPELO
-            inimigo.possuir(self.arma.valor("possessao"))
-            jogo.causar_dano(inimigo, self.arma.valor("dano") * self.dono.multiplicador_dano,
-                             inimigo.posicao - self.dono.posicao)
-
-    def desenhar(self, tela, camera):
-        imagem = self.animador.quadro_atual
-        desenhar_sprite(tela, camera, imagem, self.posicao, aura=self.aura, espelhar=self.olhando_esquerda,
-                        deslocamento_y=abs(math.sin(self.tempo * 30)) * 2)
 
 
 class SinalWifi(Ajudante):
@@ -366,3 +289,271 @@ class QuadroBrancoNoChao(Ajudante):
             y = meio[1] - 18 + i * 18
             pygame.draw.line(sup, (60, 110, 200, int(120 * alfa)), (meio[0] - 30 + i * 6, y), (meio[0] + 26 - i * 4, y), 3)
         tela.blit(sup, sup.get_rect(center=(round(c.x), round(c.y))))
+
+
+class Veterano(Ajudante):
+    """O veterano da habilidade Veterano Camarada: anda atrás do aluno e usa cópias das armas dele, com uma fração
+    da força: a arma inicial e, nos níveis 2 e 3 da habilidade, mais 1 ou 2 armas sorteadas das que o aluno carrega
+    (nem colab nem arma exclusiva). Para as armas, ele é o "dono": tem posição, mira e multiplicadores, como o
+    aluno."""
+
+    ALTURA = 56
+    ATRAS = 70                   # a que distância ele segue o aluno
+
+    def __init__(self, aluno, arma_inicial):
+        super().__init__(aluno.posicao - (self.ATRAS, 0), 20)
+        self.aluno = aluno
+        self.armas = [arma_inicial]
+        self.vagas = 0           # armas emprestadas além da inicial
+        self.forca = 0.5
+        self.direcao_mira = pygame.Vector2(1, 0)
+        self.olhando_esquerda = False
+        self.tempo = 0.0
+        self.animador = self.criar_animador(aluno.PASTA_SPRITE, aluno.IMAGEM, self.ALTURA)
+
+    # o que as armas leem do dono
+    @property
+    def multiplicador_dano(self):
+        return self.aluno.multiplicador_dano * self.forca
+
+    @property
+    def multiplicador_recarga(self):
+        return self.aluno.multiplicador_recarga
+
+    def avisar_acerto_da_arma_inicial(self, inimigo, jogo):
+        """A cópia da arma inicial acertou: conta como acerto do aluno (as habilidades dele reagem)."""
+        self.aluno.avisar_acerto_da_arma_inicial(inimigo, jogo)
+
+    def multiplicador(self, atributo):
+        return self.aluno.multiplicador(atributo)
+
+    def chance(self, base):
+        return self.aluno.chance(base)
+
+    def atualizar(self, dt, jogo):
+        self.tempo += dt
+        self.animador.atualizar(dt)
+        falta = self.aluno.posicao - self.posicao
+        if falta.length() > self.ATRAS:
+            self.posicao += falta.normalize() * min(falta.length() - self.ATRAS, self.aluno.velocidade * dt)
+        alvo = jogo.inimigo_mais_proximo(self.posicao, 700)
+        if alvo is not None and alvo.posicao != self.posicao:
+            self.direcao_mira = (alvo.posicao - self.posicao).normalize()
+            self.olhando_esquerda = self.direcao_mira.x < 0
+        self.emprestar(jogo)
+        for arma in self.armas:
+            original = next((a for a in self.aluno.armas if type(a) is type(arma)), None)
+            if original is not None and original.nivel != arma.nivel:   # acompanha o nível da arma do aluno
+                arma.nivel = original.nivel
+            arma.atualizar(dt, jogo, self)
+
+    def emprestar(self, jogo):
+        """Arruma as vagas: devolve a cópia de arma que o aluno não carrega mais (virou colab) e, com vaga livre,
+        sorteia outra das que ele carrega. Sem arma para emprestar, a vaga espera."""
+        inicial, *emprestadas = self.armas
+        do_aluno = {type(a) for a in self.aluno.armas}
+        ficam = [a for a in emprestadas if type(a) in do_aluno][:self.vagas]
+        for arma in emprestadas:
+            if arma not in ficam:
+                arma.ao_remover(jogo)
+        if len(ficam) < self.vagas:
+            ja = {type(a) for a in ficam}
+            opcoes = [a for a in self.aluno.armas if a.emprestavel and type(a) not in ja]
+            for arma in jogo.rng.sample(opcoes, min(len(opcoes), self.vagas - len(ficam))):
+                ficam.append(type(arma)())
+        self.armas = [inicial, *ficam]
+
+    def desenhar(self, tela, camera):
+        desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda,
+                        alfa=200)
+
+
+class BolhaDoPato(ProjetilDoHeroi):
+    """A bolha de sabão que o pato de borracha atira: grande, lenta e atravessa até 10 inimigos."""
+
+    DURACAO = 1.5
+    VELOCIDADE = 300
+    PERFURACAO = 10
+    RAIO = 15
+    COR = (150, 220, 255)
+
+    def __init__(self, posicao, direcao, dano):
+        super().__init__(posicao, pygame.Vector2(direcao) * self.VELOCIDADE, dano, self.PERFURACAO, self.RAIO)
+
+    def desenhar(self, tela, camera):
+        animacao = Recursos.animacoes("bolha_do_pato").get("voar")
+        if animacao is not None:
+            desenhar_sprite(tela, camera, animacao.quadros[0], self.posicao, sombra=False)
+            return
+        c = camera.para_tela(self.posicao)
+        meio = (round(c.x), round(c.y))
+        pygame.draw.circle(tela, (30, 60, 90), meio, self.RAIO + 2)
+        pygame.draw.circle(tela, self.COR, meio, self.RAIO)
+        pygame.draw.circle(tela, (235, 250, 255), (meio[0] - 5, meio[1] - 5), 4)
+
+
+class PatoDeBorrachaVoando(Ajudante):
+    """O pato de borracha do Programador (kit da Towa, a Bibi): passeia sem rumo em volta do aluno, puxa para ele
+    as notas e as moedas por onde passa, atira 3 bolhas a cada 3 s e de vez em quando deixa cair um café."""
+
+    ALTURA = 34
+    RAIO_DO_PASSEIO = 140
+    TROCA_DE_RUMO = 0.7
+    VELOCIDADE = 260
+    LONGE_DEMAIS = 500            # se o aluno sumir na frente, o pato reaparece do lado dele
+    ALCANCE_DA_COLETA = 70
+    CONFERE_COLETA = 0.25
+    INTERVALO_DOS_TIROS = 3.0     # 180 quadros
+    TIROS = 3
+    ENTRE_TIROS = 0.12
+    ALCANCE_DA_MIRA = 600
+    INTERVALO_DO_CAFE = 15.0
+
+    def __init__(self, aluno, dano):
+        super().__init__(aluno.posicao + (60, -40), 16)
+        self.aluno = aluno
+        self.dano = dano
+        self.tempo = 0.0
+        self.destino = pygame.Vector2(self.posicao)
+        self._troca = 0.0
+        self._coleta = 0.0
+        self._tiros = self.INTERVALO_DOS_TIROS
+        self._na_fila = 0
+        self._proximo_tiro = 0.0
+        self._cafe = self.INTERVALO_DO_CAFE
+        self.olhando_esquerda = False
+        animacoes = Recursos.animacoes("pato_de_borracha")
+        self.animador = Animador(animacoes) if animacoes else None     # sem a arte, desenha por código
+
+    def atualizar(self, dt, jogo):
+        self.tempo += dt
+        if self.animador is not None:
+            self.animador.atualizar(dt)
+        self._passear(dt, jogo)
+        self._coleta -= dt
+        if self._coleta <= 0:
+            self._coleta = self.CONFERE_COLETA
+            self._puxar_coletaveis(jogo)
+        self._atirar(dt, jogo)
+        self._cafe -= dt
+        if self._cafe <= 0:
+            self._cafe = self.INTERVALO_DO_CAFE
+            jogo.adicionar(CopoDeCafe(pygame.Vector2(self.posicao)))
+
+    def _passear(self, dt, jogo):
+        if self.posicao.distance_to(self.aluno.posicao) > self.LONGE_DEMAIS:
+            self.posicao = self.aluno.posicao + (60, -40)
+        self._troca -= dt
+        if self._troca <= 0:
+            self._troca = self.TROCA_DE_RUMO
+            self.destino = self.aluno.posicao + pygame.Vector2(jogo.rng.uniform(30, self.RAIO_DO_PASSEIO), 0).rotate(
+                jogo.rng.uniform(0, 360))
+        falta = self.destino - self.posicao
+        if falta.length_squared() > 1:
+            self.posicao += falta.normalize() * min(falta.length(), self.VELOCIDADE * dt)
+            if abs(falta.x) > 2:
+                self.olhando_esquerda = falta.x < 0
+
+    def _puxar_coletaveis(self, jogo):
+        limite = self.ALCANCE_DA_COLETA ** 2
+        for coletavel in jogo.grupos["coletavel"]:
+            if coletavel.posicao.distance_squared_to(self.posicao) <= limite:
+                coletavel.puxar_pelo_ajudante()
+
+    def _atirar(self, dt, jogo):
+        self._tiros -= dt
+        if self._tiros <= 0:
+            self._tiros += self.INTERVALO_DOS_TIROS
+            self._na_fila, self._proximo_tiro = self.TIROS, 0.0
+        self._proximo_tiro -= dt
+        while self._na_fila > 0 and self._proximo_tiro <= 0:
+            self._proximo_tiro += self.ENTRE_TIROS
+            self._na_fila -= 1
+            alvo = jogo.inimigo_mais_proximo(self.posicao, self.ALCANCE_DA_MIRA)
+            if alvo is not None and alvo.posicao != self.posicao:
+                direcao = (alvo.posicao - self.posicao).normalize()
+            else:
+                direcao = pygame.Vector2(1, 0).rotate(jogo.rng.uniform(0, 360))
+            jogo.adicionar(BolhaDoPato(self.posicao, direcao, self.dano * self.aluno.multiplicador_dano))
+
+    def desenhar(self, tela, camera):
+        if self.animador is not None:                # a arte olha para a direita
+            desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda,
+                            deslocamento_y=12 + math.sin(self.tempo * 6) * 3)
+            return
+        self.desenhar_simples(tela, camera)
+
+    def desenhar_simples(self, tela, camera):
+        """Sem a arte: corpo amarelo, cabeça e bico laranja, desenhados por código."""
+        c = camera.para_tela(self.posicao + (0, math.sin(self.tempo * 6) * 3))
+        x, y = round(c.x), round(c.y)
+        lado = -1 if self.olhando_esquerda else 1
+        pygame.draw.ellipse(tela, (60, 40, 10), (x - 17, y - 6, 34, 22))
+        pygame.draw.ellipse(tela, (255, 215, 60), (x - 15, y - 4, 30, 18))
+        pygame.draw.circle(tela, (60, 40, 10), (x + lado * 7, y - 9), 10)
+        pygame.draw.circle(tela, (255, 215, 60), (x + lado * 7, y - 9), 8)
+        pygame.draw.polygon(tela, (245, 120, 30), [(x + lado * 13, y - 10), (x + lado * 21, y - 7), (x + lado * 13, y - 5)])
+        pygame.draw.circle(tela, (20, 20, 20), (x + lado * 9, y - 12), 2)
+
+
+class AlunoOuvinteCorrendo(Ajudante):
+    """O aluno ouvinte do Monitor (kit da Sora, o Ankimo): corre até o inimigo mais perto do Monitor e dá um
+    encontrão que o empurra para longe (às vezes o deixa parado). Junta as notas e moedas por onde passa; sem
+    inimigo, volta para perto do Monitor."""
+
+    ALTURA = 44
+    ALCANCE = 600
+    ESPERA_DO_ENCONTRAO = 0.5
+    EMPURRAO = 260
+    ALCANCE_DA_COLETA = 60
+    PERTO_DO_MONITOR = 70
+
+    def __init__(self, aluno):
+        super().__init__(aluno.posicao + (-50, 20), 16)
+        self.aluno = aluno
+        self.dano = 13
+        self.fator_de_velocidade = 1.5
+        self.chance_de_prender = 0.2
+        self.preso = 3.0
+        self.tempo = 0.0
+        self._espera = 0.0
+        self.olhando_esquerda = False
+        animacoes = Recursos.animacoes("aluno_ouvinte")
+        self.animador = Animador(animacoes) if animacoes else None
+
+    def atualizar(self, dt, jogo):
+        self.tempo += dt
+        self._espera = max(0.0, self._espera - dt)
+        if self.animador is not None:
+            self.animador.atualizar(dt)
+        alvo = jogo.inimigo_mais_proximo(self.aluno.posicao, self.ALCANCE)
+        destino = alvo.posicao if alvo is not None else self.aluno.posicao
+        falta = destino - self.posicao
+        perto = self.raio + (alvo.raio if alvo is not None else self.PERTO_DO_MONITOR)
+        if falta.length() > perto:
+            passo = self.aluno.velocidade * self.fator_de_velocidade * dt
+            self.posicao += falta.normalize() * min(passo, falta.length() - perto + 1)
+            if abs(falta.x) > 2:
+                self.olhando_esquerda = falta.x < 0
+        elif alvo is not None and self._espera <= 0:
+            self.encontrao(alvo, jogo)
+        limite = self.ALCANCE_DA_COLETA ** 2
+        for coletavel in jogo.grupos["coletavel"]:
+            if coletavel.posicao.distance_squared_to(self.posicao) <= limite:
+                coletavel.puxar_pelo_ajudante()
+
+    def encontrao(self, alvo, jogo):
+        self._espera = self.ESPERA_DO_ENCONTRAO
+        jogo.causar_dano(alvo, self.dano * self.aluno.multiplicador_dano)
+        alvo.empurrar(alvo.posicao - self.posicao, self.EMPURRAO)
+        if jogo.rng.random() < self.aluno.chance(self.chance_de_prender):
+            alvo.travar(self.preso)
+
+    def desenhar(self, tela, camera):
+        if self.animador is not None:                # a arte olha para a direita
+            desenhar_sprite(tela, camera, self.animador.quadro_atual, self.posicao, espelhar=self.olhando_esquerda)
+            return
+        c = camera.para_tela(self.posicao)
+        pygame.draw.circle(tela, (40, 20, 20), (round(c.x), round(c.y) - 14), 9)
+        pygame.draw.circle(tela, (240, 200, 170), (round(c.x), round(c.y) - 14), 7)
+        pygame.draw.rect(tela, (225, 50, 60), (round(c.x) - 8, round(c.y) - 6, 16, 18), border_radius=4)

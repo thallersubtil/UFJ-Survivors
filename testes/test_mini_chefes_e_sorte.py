@@ -8,7 +8,7 @@ from jogo.aplicacao import Aplicacao
 from jogo.cenas.chefe import CenaChefe
 from jogo.cenas.minimapa import CenaMiniMapa
 from jogo.cenas.partida import CenaPartida
-from jogo.fase import PROVAS, ProvaDeCalculo
+from jogo.fase import Semestre
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.inimigos.lacaios_do_campus import LacaioDoCampus
 from jogo.inimigos.mini_chefes import MINI_CHEFES, MiniChefe
@@ -104,30 +104,57 @@ def test_todos_os_mini_chefes_ficam_disponiveis_desde_o_inicio():
     jogo = Jogo(Programador, semente=1)
     jogo.jogador.imortal = True
     assert jogo.marcadores() == []
-    while jogo.placar.tempo < ProvaDeCalculo.ABERTURA_DAS_INVOCACOES + 0.2:
+    while jogo.placar.tempo < Semestre.ABERTURA_DAS_INVOCACOES + 0.2:
         jogo.atualizar(1 / 30)
     circulos = jogo.grupos["invocacao"]
     assert sorted(c.nome_do_inimigo for c in circulos) == sorted(MINI_CHEFES)
     assert len(jogo.marcadores()) == len(MINI_CHEFES) - 1          # o culto secreto não aparece no mapa
-    for prova in PROVAS:                                           # a prova seguinte não espalha tudo de novo
-        prova().abrir_invocacoes(jogo)
+    jogo.fase.abrir_invocacoes(jogo)                               # chamar de novo não espalha tudo outra vez
     jogo._incorporar_novas()
     assert len(jogo.grupos["invocacao"]) == len(MINI_CHEFES)
 
 
-def test_mini_chefe_fica_mais_forte_com_o_tempo_de_partida(jogo_limpo):
-    def invocado_aos(segundos):
+def test_mini_chefe_fica_mais_forte_pela_ordem_da_cacada_e_nao_pelo_relogio(jogo_limpo):
+    def invocado(segundos, ja_derrotados):
         jogo = jogo_limpo()
         jogo.jogador.imortal = True
         jogo.placar.tempo = segundos
+        jogo.mini_chefes_derrotados = ja_derrotados
         local = LocalDeInvocacao(jogo.jogador.posicao, "vigilante")
         jogo.adicionar(local)
         jogo._incorporar_novas()
         return local.invocar(jogo)
 
-    cedo, tarde = invocado_aos(0), invocado_aos(Jogo.TEMPO_DO_MINI_CHEFE * 3)
-    assert cedo.vida_maxima == cedo.VIDA and tarde.vida_maxima == pytest.approx(cedo.VIDA * 4)
-    assert tarde.fator_de_dano > cedo.fator_de_dano == 1
+    cedo, tarde = invocado(2 * 60, 0), invocado(12 * 60, 0)
+    base = cedo.VIDA * cedo.FRACAO_DA_VIDA
+    assert cedo.vida_maxima == tarde.vida_maxima == base                 # o 1º vem na vida base a qualquer hora
+    assert cedo.fator_de_dano == tarde.fator_de_dano == cedo.FRACAO_DO_DANO
+    terceiro = invocado(2 * 60, 2)
+    assert terceiro.vida_maxima == pytest.approx(base * (1 + 2 * Jogo.FORCA_POR_MINI_CHEFE))
+    assert terceiro.fator_de_dano > cedo.fator_de_dano
+
+
+def test_invocar_abre_espaco_em_volta_do_aluno_como_a_chegada_de_um_chefe(jogo_limpo):
+    from jogo.inimigos.bug import Bug
+    from jogo.inimigos.mini_chefes import MiniChefe
+    jogo = jogo_limpo()
+    jogo.jogador.imortal = True
+    aqui = jogo.jogador.posicao
+    perto, longe = Bug(aqui + (200, 0)), Bug(aqui + (MiniChefe.GUARDA + 400, 0))
+    gigante = FabricaDeInimigos.criar_gigante("calculadora", aqui + (0, 250))
+    possuido = Bug(aqui + (-200, 0))
+    possuido.possuir(5)
+    outro_mini = FabricaDeInimigos.criar("tia_da_cantina", aqui + (0, -300))
+    local = LocalDeInvocacao(aqui, "vigilante")
+    for e in (perto, longe, gigante, possuido, outro_mini, local):
+        jogo.adicionar(e)
+    jogo._incorporar_novas()
+    mini = local.invocar(jogo)
+    assert not perto.ativo                                         # o lacaio comum perto do aluno sai
+    assert longe.ativo and gigante.ativo and possuido.ativo and outro_mini.ativo
+    jogo._incorporar_novas()
+    novos = [e for e in jogo.inimigos if e.ativo and e not in (mini, longe, gigante, possuido, outro_mini)]
+    assert len(novos) == mini.LACAIOS_NA_CHEGADA                   # os lacaios dele chegam depois da limpeza
 
 
 def test_mini_chefe_invocado_entra_pela_borda_da_tela(jogo_limpo):
@@ -198,11 +225,30 @@ def test_circulo_fica_perto_do_predio_do_mini_chefe(jogo_limpo):
     jogo = jogo_limpo()
     local = jogo.fase.abrir_invocacao(jogo, "tia_da_cantina")
     jogo._incorporar_novas()
-    assert jogo.marcadores() == [local] and not local.invocado and local.NOME == "Tia da Cantina"
+    assert jogo.marcadores() == [local] and not local.invocado and local.CHAVE == "tia_da_cantina"
     esperado = jogo.mapa.local_de("RU")
     if esperado is not None:
         assert local.posicao.distance_to(esperado) < 1 and not jogo.mapa.bloqueado(local.posicao, 60)
     assert jogo.fase.abrir_invocacao(jogo, "tia_da_cantina") is None      # não repete enquanto o primeiro existe
+
+
+def test_nenhum_circulo_fica_perto_de_onde_o_aluno_nasce(jogo_limpo, monkeypatch):
+    from jogo.inimigos.mini_chefes import MINI_CHEFES
+    for semente in range(1, 6):
+        jogo = jogo_limpo()
+        jogo.rng.seed(semente)
+        jogo.fase.abrir_invocacoes(jogo)
+        jogo._incorporar_novas()
+        assert len(jogo.grupos["invocacao"]) == len(MINI_CHEFES)
+        for circulo in jogo.grupos["invocacao"]:
+            assert circulo.posicao.distance_to(jogo.mapa.inicio) >= jogo.fase.LONGE_DO_INICIO, circulo.CHAVE
+    # um mini-chefe cujo ponto fixo cai em cima do início é empurrado para longe, para fora dos prédios
+    jogo = jogo_limpo()
+    classe = FabricaDeInimigos.classe("agroboy")
+    monkeypatch.setattr(classe, "PONTO", tuple(jogo.mapa.inicio + (40, 0)))
+    local = jogo.fase.abrir_invocacao(jogo, "agroboy")
+    assert local.posicao.distance_to(jogo.mapa.inicio) >= jogo.fase.LONGE_DO_INICIO
+    assert not jogo.mapa.bloqueado(local.posicao, 60)
 
 
 def test_culto_secreto_so_entra_no_mapa_quando_o_aluno_chega_perto(jogo_limpo):
@@ -279,11 +325,11 @@ def test_mini_chefe_ataca_guarda_o_posto_e_deixa_bau(jogo_limpo, nome):
     for _ in range(120):
         jogo.atualizar(1 / 30)
     assert chefe.vida > chefe.vida_maxima / 2
-    jogo.marcados.add(chefe.NOME)
+    jogo.marcados.add(chefe.CHAVE)
     assert jogo.causar_dano(chefe, 10 ** 6)
     jogo._incorporar_novas()
     assert any(type(e).__name__ == "Bau" for e in jogo.entidades)
-    assert "mini_chefe" in jogo.marcos and chefe.NOME not in jogo.marcados
+    assert "mini_chefe" in jogo.marcos and chefe.CHAVE not in jogo.marcados
 
 
 def test_multa_da_bibliotecaria_tira_moedas(jogo_limpo):
@@ -359,10 +405,26 @@ def test_mini_mapa_mostra_so_o_lugar_e_o_clique_marca(tmp_path):
 
     assert jogo.marcados == set()
     app.passo(1 / 60, [clique(cena.ponto_no_mapa(local.posicao))])
-    assert jogo.marcados == {"Bibliotecária"} and app.cena_atual is cena      # clicar não fecha o mapa
+    assert jogo.marcados == {"bibliotecaria"} and app.cena_atual is cena      # clicar não fecha o mapa
     app.passo(1 / 60, [clique(cena.ponto_no_mapa(local.posicao))])
     assert jogo.marcados == set()                                              # clicar de novo desmarca
     app.passo(1 / 60, [clique((5, 5))])
     assert jogo.marcados == set() and app.cena_atual is cena
     app.passo(1 / 60, [tecla_m])
     assert app.cena_atual is partida
+
+
+def test_fracoes_de_dano_e_vida_por_familia_de_inimigo():
+    """Calibração do M5 num número por família: lacaio, mini-chefe e professor (sem desconto)."""
+    from jogo.inimigos.bug import Bug
+    from jogo.inimigos.chefe import Chefe
+    from jogo.inimigos.mini_chefes import MiniChefe, Vigilante
+    bug = Bug((0, 0))
+    assert bug.dano_de_contato == pytest.approx(Bug.DANO * Bug.FRACAO_DO_DANO) and 0 < Bug.FRACAO_DO_DANO < 1
+    vigilante = Vigilante((0, 0))
+    assert vigilante.vida_maxima == pytest.approx(Vigilante.VIDA * MiniChefe.FRACAO_DA_VIDA)
+    assert MiniChefe.FRACAO_DA_VIDA == 1 and vigilante.vida_maxima == Vigilante.VIDA     # o 1º da caçada: a VIDA da ficha
+    assert vigilante.dano_de_contato == pytest.approx(Vigilante.DANO * MiniChefe.FRACAO_DO_DANO)
+    assert Chefe.FRACAO_DO_DANO == 1
+    professor = FabricaDeInimigos.criar("chefe_calculo", (0, 0))
+    assert professor.FRACAO_DO_DANO == 1

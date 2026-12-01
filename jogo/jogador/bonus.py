@@ -1,4 +1,4 @@
-"""Bônus que multiplicam um atributo por um tempo (Super Saiyajin, combo 67)."""
+"""Bônus que multiplicam um atributo por um tempo (combo 67, Stand, Modo Turbo, Rodada Extra, Pegando o Jeito)."""
 
 
 class BonusTemporario:

@@ -18,7 +18,7 @@ class JogoFalso:
 
 def dono_falso():
     return SimpleNamespace(posicao=pygame.Vector2(100, 100), direcao_mira=pygame.Vector2(1, 0),
-                           multiplicador_dano=1.0, mult_cafe=1.0, mult_recarga=1.0)
+                           multiplicador_dano=1.0, mult_recarga=1.0)
 
 
 @pytest.mark.parametrize("classe", [CobraPython, Caramelo])
@@ -31,7 +31,7 @@ def test_tabelas_de_atributos_tem_um_valor_por_nivel(classe):
 def test_cobra_dispara_mais_cobras_nos_niveis_altos():
     jogo, dono = JogoFalso(), dono_falso()
     arma = CobraPython()
-    assert arma.disparar(jogo, dono)
+    arma.disparar(jogo, dono)
     assert len(jogo.adicionados) == 1
     arma.subir_nivel()
     jogo.adicionados.clear()

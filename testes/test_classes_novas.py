@@ -1,16 +1,14 @@
-"""Classes Monitor, Gamer, Calouro e Cara da Carona, com armas, passivas e especiais."""
+"""Classes Monitor, Gamer, Calouro e Cara da Carona, com armas, habilidades e especiais."""
 import pygame
 import pytest
 
-from jogo.ajudantes.ajudantes import FuscaVeiculo, QuadroBrancoNoChao
+from jogo.ajudantes.ajudantes import QuadroBrancoNoChao
 from jogo.armas.apostila import Apostila
 from jogo.armas.controle import Controle
 from jogo.armas.fusca import FuscaAzul
 from jogo.armas.quadro_branco import QuadroBranco
-from jogo.coletaveis.coletaveis import Moeda, Nota
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.jogador.classes import CLASSES, CaraDaCarona, Calouro, Gamer, Monitor, Programador
-from jogo.projeteis.projeteis import ControleRicochete
 
 
 def inimigo(jogo, deslocamento, nome="pente_ram"):
@@ -23,98 +21,75 @@ def inimigo(jogo, deslocamento, nome="pente_ram"):
 
 def test_sete_classes_com_arma_inicial_certa():
     assert len(CLASSES) == 7
-    assert isinstance(Monitor((0, 0)).armas[0], QuadroBranco)
+    from jogo.armas.caneta_correcao import CanetaDeCorrecao
+    from jogo.armas.mapa_do_campus import MapaDoCampus
+    assert isinstance(Monitor((0, 0)).armas[0], CanetaDeCorrecao)
     assert isinstance(Gamer((0, 0)).armas[0], Controle)
-    assert isinstance(Calouro((0, 0)).armas[0], Apostila)
+    assert isinstance(Calouro((0, 0)).armas[0], MapaDoCampus)
     assert isinstance(CaraDaCarona((0, 0)).armas[0], FuscaAzul)
 
 
-def test_passivas_crescem_com_o_nivel():
-    for classe, atributo in ((Monitor, "regeneracao"), (Calouro, "mult_experiencia")):
-        heroi = classe((0, 0))
-        antes = getattr(heroi, atributo)
-        heroi.nivel = 20
-        heroi.recalcular_atributos()
-        assert getattr(heroi, atributo) > antes
+def test_habilidades_de_atributo_melhoram_com_a_carta():
     gamer = Gamer((0, 0))
-    antes = gamer.mult_rolamento
-    gamer.nivel = 20
-    gamer.recalcular_atributos()
-    assert gamer.mult_rolamento < antes < 1
-    assert Calouro.VIDA < Programador.VIDA + 10  # começa fraco
+    antes = gamer.mult_dano
+    gamer.adicionar_habilidade(gamer.habilidades_da_classe[1])      # Nível do Jogador
+    assert gamer.mult_dano > antes
+    assert Calouro.VIDA <= Programador.VIDA + 10  # começa entre os frágeis (o Programador é o mais frágil)
 
 
-def test_quadro_branco_deixa_inimigo_lento_e_fere(jogo_limpo):
-    jogo = jogo_limpo(Monitor)
-    alvo = inimigo(jogo, (150, 0))
-    quadro = QuadroBrancoNoChao(jogo.jogador, jogo.jogador.armas[0], alvo.posicao)
+def test_modo_turbo_descarrega_e_turbina_o_gamer(jogo_limpo):
+    from jogo.efeitos import DescargaTurbo
+    from jogo.jogador.especiais import ModoTurbo
+    jogo = jogo_limpo(Gamer)
+    heroi = jogo.jogador
+    heroi.armas = []
+    assert isinstance(heroi.especial, ModoTurbo)
+    alvo = inimigo(jogo, (100, 0), "calculadora")
     vida = alvo.vida
-    quadro.atualizar(0.01, jogo)
-    assert alvo.lento > 0 and alvo.vida < vida
-    antes = pygame.Vector2(alvo.posicao)
-    alvo.atualizar(0.1, jogo)
-    lento = alvo.posicao.distance_to(antes)
-    alvo.lento = 0
-    antes = pygame.Vector2(alvo.posicao)
-    alvo.atualizar(0.1, jogo)
-    assert lento < alvo.posicao.distance_to(antes)
-
-
-def test_controle_ricocheteia_para_outro_inimigo(jogo_limpo):
-    jogo = jogo_limpo(Gamer)
-    a = inimigo(jogo, (100, 0))
-    b = inimigo(jogo, (100, 150))
-    controle = ControleRicochete(a.posicao, (300, 0), 10, ricochetes=2)
-    vida_b = b.vida
-    controle.verificar_colisao(jogo)
-    assert controle.ativo and controle.ricochetes == 1
-    controle.posicao = pygame.Vector2(b.posicao)
-    controle.verificar_colisao(jogo)
-    assert b.vida < vida_b
-
-
-def test_revisao_para_prova_puxa_notas_e_cura(jogo_limpo):
-    jogo = jogo_limpo(Monitor)
-    heroi = jogo.jogador
-    nota = Nota(heroi.posicao + (900, 0), 1)
-    jogo.adicionar(nota)
-    jogo._incorporar_novas()
-    heroi.vida = heroi.vida_maxima / 2
+    critico = heroi.chance_de_critico
     assert heroi.usar_especial(jogo)
-    assert nota.atraido
-    assert heroi.vida == pytest.approx(heroi.vida_maxima * 0.8)
+    jogo._incorporar_novas()
+    assert any(isinstance(e, DescargaTurbo) for e in jogo.entidades)
+    for atributo in ("dano", "velocidade", "coleta"):
+        assert heroi.multiplicador(atributo) == pytest.approx(ModoTurbo.TURBO)
+    assert heroi.chance_de_critico == pytest.approx(critico + ModoTurbo.CRITICO)
+    assert heroi.multiplicador("recarga") == pytest.approx(ModoTurbo.PRESSA)
+    for _ in range(3):
+        jogo.atualizar(1 / 30)
+    assert alvo.vida < vida
 
 
-def test_speedrun_deixa_rapido_e_invencivel(jogo_limpo):
-    jogo = jogo_limpo(Gamer)
-    heroi = jogo.jogador
-    velocidade = heroi.velocidade
-    heroi.usar_especial(jogo)
-    assert heroi.velocidade > velocidade and not heroi.pode_levar_dano
-
-
-def test_trote_reverso_faz_os_inimigos_fugirem(jogo_limpo):
+def test_calourada_derruba_os_comuns_da_tela_e_acelera_as_armas(jogo_limpo):
+    from jogo.jogador.especiais import Calourada
     jogo = jogo_limpo(Calouro)
-    alvo = inimigo(jogo, (120, 0), "calculadora")
-    jogo.jogador.usar_especial(jogo)
-    assert alvo.assustado > 0
-    distancia = alvo.posicao.distance_to(jogo.jogador.posicao)
-    alvo.atualizar(0.2, jogo)
-    assert alvo.posicao.distance_to(jogo.jogador.posicao) > distancia
+    heroi = jogo.jogador
+    jogo.camera.seguir(heroi.posicao)
+    alvos = [inimigo(jogo, (120 + 20 * i, 0), "calculadora") for i in range(10)]
+    longe = inimigo(jogo, (3000, 0), "calculadora")              # fora da tela: fica
+    tia = inimigo(jogo, (0, 150), "tia_da_cantina")               # mini-chefe: aguenta
+    assert heroi.usar_especial(jogo)
+    assert all(not a.ativo for a in alvos) and longe.ativo and tia.ativo
+    assert heroi.multiplicador("recarga") == pytest.approx(1 / (1 + Calourada.PRESSA_POR_INIMIGO * len(alvos)))
+    assert not heroi.pode_levar_dano                               # um instante invencível
 
 
-def test_lotacao_solta_quatro_fuscas(jogo_limpo):
+def test_buzinaco_solta_24_ondas_na_mira_que_crescem_e_atravessam(jogo_limpo):
+    from jogo.jogador.especiais import Buzinaco, OndaDoBuzinaco
     jogo = jogo_limpo(CaraDaCarona)
-    jogo.jogador.usar_especial(jogo)
-    jogo._incorporar_novas()
-    assert sum(isinstance(e, FuscaVeiculo) for e in jogo.entidades) == 4
-
-
-def test_carona_solidaria_solta_moeda_de_quem_morre_possuido(jogo_limpo):
-    jogo = jogo_limpo(CaraDaCarona)
-    jogo.jogador.chance_carona = 1.0
-    alvo = inimigo(jogo, (300, 0), "bug")
-    alvo.possuir(3)
-    jogo.causar_dano(alvo, 9999)
-    jogo._incorporar_novas()
-    assert any(isinstance(e, Moeda) for e in jogo.entidades)
+    heroi = jogo.jogador
+    heroi.armas = []
+    heroi.imortal = True
+    heroi.direcao_mira = pygame.Vector2(0, -1)
+    alvos = [inimigo(jogo, (0, -120 - 30 * i), "pente_ram") for i in range(3)]
+    for alvo in alvos:
+        alvo.velocidade = 0
+        alvo.vida_maxima = alvo.vida = 10_000
+    assert isinstance(heroi.especial, Buzinaco) and heroi.usar_especial(jogo)
+    ondas = []
+    for _ in range(round(Buzinaco.DURACAO * 60) + 2):
+        jogo.atualizar(1 / 60)
+        ondas += [e for e in jogo.entidades if isinstance(e, OndaDoBuzinaco) and e not in ondas]
+    assert len(ondas) == round(Buzinaco.DURACAO / (10 / 60)) == 24
+    assert all(o.velocidade.y < 0 and o.velocidade.x == pytest.approx(0) for o in ondas)
+    assert all(a.vida < 10_000 for a in alvos)                     # atravessa todo mundo
+    assert ondas[0].largura > OndaDoBuzinaco.BASE * OndaDoBuzinaco.LARGURA[0]   # cresce enquanto avança

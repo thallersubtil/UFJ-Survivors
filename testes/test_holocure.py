@@ -6,7 +6,7 @@ import pytest
 
 from jogo.armas.cobra_python import CobraPython
 from jogo.coletaveis.coletaveis import Bigorna
-from jogo.fase import ProvaDeCalculo, ProvaDeTDEPOO
+from jogo.fase import Semestre
 from jogo.inimigos.bug import Bug
 from jogo.itens.itens import Cola, ITENS
 from jogo.jogador.classes import Programador
@@ -37,13 +37,9 @@ def test_critico_acima_de_cem_por_cento_bate_mais_forte(jogo_limpo):
     assert vida - bug.vida >= 100 * 2.5 * 0.9
 
 
-def test_provas_seguintes_pagam_mais_moedas():
-    assert ProvaDeTDEPOO.MULT_MOEDAS > ProvaDeCalculo.MULT_MOEDAS == 1.0
-
-
 def test_inimigos_da_materia_nascem_mais(jogo_limpo):
     jogo = jogo_limpo()
-    fase = ProvaDeCalculo()
+    fase = Semestre()
     fase.atualizar(31, jogo)
     assert fase.pesos[fase.ativos.index("calculadora")] > fase.pesos[fase.ativos.index("bug")]
 
@@ -55,7 +51,7 @@ def test_cartas_respeitam_o_peso():
     for _ in range(3000):
         for opcao in Progressao.gerar_opcoes(heroi, rng):
             contagem[opcao.titulo] = contagem.get(opcao.titulo, 0) + 1
-    assert contagem.get(Cola.NOME, 0) < contagem["Caderno de Resumos"] * 0.8
+    assert contagem.get(Cola.NOME, 0) < contagem["Energético"] * 0.8
 
 
 def test_banir_tira_a_carta_pelo_resto_da_partida():
@@ -64,15 +60,18 @@ def test_banir_tira_a_carta_pelo_resto_da_partida():
     assert all(o.titulo != Cola.NOME for o in Progressao.candidatas(heroi))
 
 
-def test_sem_nada_para_oferecer_aparecem_cartas_de_atributo():
+def test_sem_nada_para_oferecer_aparecem_as_cartas_de_vida_e_de_moedas():
+    """As cartas de atributo (dano, recarga, vida máxima) saíram: quem baniu tudo escolhe entre vida e moedas."""
     heroi = Programador((0, 0))
-    for classe in ITENS + Progressao.ARMAS:
+    for classe in ITENS + Progressao.ARMAS + tuple(type(h) for h in heroi.habilidades_da_classe) + \
+            (type(heroi.arma_inicial),):
         heroi.banir(classe)
     opcoes = Progressao.gerar_opcoes(heroi, random.Random(1))
-    assert {o.tipo for o in opcoes} == {"atributo"}
+    assert len(opcoes) == 2 and {o.tipo for o in opcoes} == {"maximo"}
     dano = heroi.mult_dano
-    next(o for o in opcoes if "dano" in o.descricao).aplicar(heroi, None)
-    assert heroi.mult_dano > dano
+    heroi.vida = 1
+    next(o for o in opcoes if "vida" in o.descricao).aplicar(heroi, None)
+    assert heroi.vida > 1 and heroi.mult_dano == dano
 
 
 def test_bigorna_afia_uma_arma(jogo_limpo):

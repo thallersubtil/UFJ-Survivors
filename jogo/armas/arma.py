@@ -2,6 +2,8 @@
 from abc import ABC, abstractmethod
 from numbers import Real
 
+import pygame
+
 
 class Arma(ABC):
     NOME = "Arma"
@@ -11,6 +13,8 @@ class Arma(ABC):
     ATRIBUTOS = {}
     MELHORIAS = ()
     PRECO_DESBLOQUEIO = 0      # > 0: só aparece nas cartas depois de comprado no Centro Acadêmico
+    EXCLUSIVA = False          # arma inicial de uma classe: só ela tem; não aparece nas cartas nem entra em colab
+    EMPRESTAVEL = True         # o Veterano Camarada pode usar uma cópia (as colabs não)
 
     PESO = 1.0                 # chance relativa de aparecer nas cartas
     MAX_CARIMBOS = 3           # vezes que a Bigorna pode afiar esta arma
@@ -20,6 +24,7 @@ class Arma(ABC):
     def __init__(self):
         self._nivel = 1
         self.carimbos = 0
+        self.reforco = 1.0         # multiplica o dano (Marmita do RU, na arma inicial)
 
     @classmethod
     def liberada(cls, desbloqueios):
@@ -43,6 +48,11 @@ class Arma(ABC):
         return self._nivel >= self.NIVEL_MAXIMO
 
     @property
+    def emprestavel(self):
+        """Se o Veterano Camarada pode copiar esta arma do aluno: nem colab nem arma exclusiva de classe."""
+        return self.EMPRESTAVEL and not self.EXCLUSIVA
+
+    @property
     def aura(self):
         """Cor do contorno da forma suprema (nível máximo), ou None antes disso."""
         return self.COR_SUPREMA if self.no_maximo else None
@@ -63,7 +73,7 @@ class Arma(ABC):
     def valor(self, atributo):
         valor = self.ATRIBUTOS[atributo][self._nivel - 1]
         if atributo == "dano":
-            valor *= 1 + self.BONUS_CARIMBO * self.carimbos
+            valor *= (1 + self.BONUS_CARIMBO * self.carimbos) * self.reforco
         return valor
 
     @property
@@ -77,80 +87,76 @@ class Arma(ABC):
     def atualizar(self, dt, jogo, dono):
         """Avança a arma; é aqui que ela ataca."""
 
+    def apressar(self, segundos):
+        """A Rodada Extra do Mestre: quem espera a recarga ataca em no máximo `segundos`. Armas que agem o tempo
+        todo, no próprio ritmo, não esperam nada e ignoram."""
+
     def ao_remover(self, jogo):
         """Chamado quando a arma sai do jogador (por exemplo, virou colab)."""
 
-    def encher(self):
-        """Recarrega a munição. Armas sem munição não fazem nada."""
-
     @property
-    def fracao_cafe(self):
-        """Fração de café (0 a 1) para o HUD, ou None se a arma não usa café."""
+    def fracao_de_recarga(self):
+        """Quanto da recarga já passou (0 a 1) para o HUD, ou None se a arma não espera para atirar."""
         return None
 
     def __str__(self):
         return f"{self.NOME} (nível {self._nivel})"
 
+    @staticmethod
+    def rumo_do_ataque(jogo, dono, alcance, origem=None):
+        """Para onde atacar: o inimigo mais perto dentro do alcance ou, sem ninguém, a direção da mira. A arma
+        nunca para de atacar, como no HoloCure."""
+        origem = dono.posicao if origem is None else origem
+        alvo = jogo.inimigo_mais_proximo(origem, alcance)
+        if alvo is not None and alvo.posicao.distance_squared_to(origem) > 0:
+            return (alvo.posicao - origem).normalize()
+        return pygame.Vector2(dono.direcao_mira)
+
 
 class ArmaDeDisparo(Arma, ABC):
-    """Arma que gasta café (munição) a cada disparo. O café recarrega sozinho."""
+    """Arma que dispara e espera a recarga para disparar de novo. Não gasta nada: só o tempo. Dispara mesmo sem
+    inimigo por perto (na direção da mira), como no HoloCure."""
 
-    MUNICAO_BASE = 12
-    RECARGA_CAFE = 0.4
-    PENALIDADE_SEM_CAFE = 3.0
+    ESPERA_MINIMA = 0.1            # nem a Rodada Extra do Mestre faz a arma atacar mais rápido que isto
 
     def __init__(self):
         super().__init__()
-        self._mult_cafe = 1.0
-        self._municao = float(self.MUNICAO_BASE)
-        self._espera = 0.0
+        self._espera = 0.0         # segundos até o próximo disparo
+        self._recarga_atual = 0.0  # quanto durava a espera quando ela começou (para o HUD)
 
     @property
-    def municao_maxima(self):
-        return self.MUNICAO_BASE * self._mult_cafe
+    def espera(self):
+        """Segundos que faltam para o próximo disparo."""
+        return self._espera
 
-    @property
-    def municao(self):
-        return self._municao
-
-    @municao.setter
-    def municao(self, valor):
+    @espera.setter
+    def espera(self, valor):
         if isinstance(valor, bool) or not isinstance(valor, Real):
-            raise TypeError("a munição deve ser um número")
+            raise TypeError("a espera deve ser um número")
         if valor < 0:
-            raise ValueError("a munição não pode ser negativa")
-        self._municao = min(float(valor), self.municao_maxima)
+            raise ValueError("a espera não pode ser negativa")
+        self._espera = float(valor)
+        self._recarga_atual = max(self._recarga_atual, self._espera) if self._espera > 0 else 0.0
 
     @property
-    def tem_cafe(self):
-        return self._municao >= 1
+    def fracao_de_recarga(self):
+        return 1.0 if self._recarga_atual <= 0 else 1 - self._espera / self._recarga_atual
 
-    @property
-    def fracao_cafe(self):
-        return self._municao / self.municao_maxima
-
-    def encher(self):
-        self._municao = self.municao_maxima
+    def apressar(self, segundos):
+        self.espera = min(self._espera, segundos)
 
     def atualizar(self, dt, jogo, dono):
-        self._mult_cafe = dono.mult_cafe
-        self.municao = min(self.municao_maxima, self._municao + self.RECARGA_CAFE * dono.mult_cafe * dt)
-        self._espera -= dt
+        self.espera = max(0.0, self._espera - dt)
         if self._espera > 0:
             return
-        com_cafe = self.tem_cafe
-        if self.disparar(jogo, dono):
-            if com_cafe:
-                self.municao = self._municao - 1
-            fator = 1.0 if com_cafe else self.PENALIDADE_SEM_CAFE
-            self._espera = self.valor("recarga") * dono.multiplicador_recarga * fator
-        else:
-            self._espera = 0.1
+        self.disparar(jogo, dono)
+        self.espera = max(self.ESPERA_MINIMA, self.valor("recarga") * dono.multiplicador_recarga)
 
     @abstractmethod
     def disparar(self, jogo, dono):
-        """Cria os projéteis. Retorna False se não havia em que atirar."""
+        """Cria os projéteis: no inimigo mais perto do alcance ou, sem ninguém, na direção da mira."""
 
 
-class ArmaSemMunicao(Arma, ABC):
-    """Arma que não gasta café: ajudantes, veículos, golpes e campos (Caramelo, Claude, Fusca, Wi-Fi)."""
+class ArmaContinua(Arma, ABC):
+    """Arma que age o tempo todo, no próprio ritmo: ajudantes, veículos, golpes e campos
+    (Caramelo, Claude, Fusca, Wi-Fi, Apostila, Quadro Branco e as colabs)."""

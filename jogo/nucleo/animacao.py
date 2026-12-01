@@ -47,12 +47,6 @@ class Animador:
     def atualizar(self, dt):
         self.tempo += dt
 
-    def trocar_conjunto(self, animacoes):
-        """Troca as imagens (ex.: Super Saiyajin) sem perder o passo da animação atual."""
-        self.animacoes = dict(animacoes)
-        if self.atual not in self.animacoes:
-            self.atual = next(iter(self.animacoes))
-
     @property
     def animacao(self):
         return self.animacoes[self.atual]

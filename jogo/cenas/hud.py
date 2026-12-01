@@ -4,6 +4,7 @@ import math
 import pygame
 
 from jogo.config import COMBO_ESPECIAL
+from jogo.inimigos.mini_chefes import MINI_CHEFES
 from jogo.nucleo.recursos import Recursos
 from jogo.ui.pixel import (A, ESCALA, L, CamadaPixel, Paleta as P, barra, ease_back, fonte, icone, janela, moldura,
                            no_quadrado, texto)
@@ -13,6 +14,7 @@ class Hud:
     VELOCIDADE_ATRASO = 0.6      # fração da vida por segundo que o branco do dano perde
     ESPERA_ATRASO = 0.25         # o branco fica parado um instante antes de cair
     DURACAO_DESTAQUE = 0.8       # pulso da etiqueta de nível ao subir
+    ALTURA_DA_BARRA_DE_CHEFE = 22  # distância entre a barra de um chefe e a do seguinte
 
     RETRATO = pygame.Rect(9, 13, 40, 40)      # quadro do rosto do herói, na camada
 
@@ -49,6 +51,7 @@ class Hud:
         self._heroi(ui, jogo)
         self._vagas(ui, jogo)
         self._tempo_e_placar(ui, jogo)
+        self._contadores(ui, jogo)
         self._chefe(ui, jogo)
         self._anuncios(ui, jogo)
         self.camada.apresentar(tela)
@@ -64,7 +67,7 @@ class Hud:
         largura, altura = tela.get_size()
         meio = pygame.Vector2(largura / 2, altura / 2)
         for marcador in jogo.marcadores():
-            if marcador.NOME not in jogo.marcados:
+            if marcador.CHAVE not in jogo.marcados:
                 continue
             na_tela = jogo.camera.para_tela(marcador.posicao)
             if 0 <= na_tela.x <= largura and 0 <= na_tela.y <= altura:
@@ -153,9 +156,34 @@ class Hud:
         if especial.cargas_maximas > 1:               # Pendrive: cargas guardadas
             rotulo += f"  x{especial.cargas}"
         texto(ui, rotulo, (58, 44), P.OURO if pronto else P.CINZA, 11)
+        self._medidor_extra(ui, especial)
         # rolamento: tracinho embaixo do retrato
         rolamento = j.rolamento
         barra(ui, (6, 64 - 2, 46, 4), rolamento.progresso, P.VERDE if rolamento.pronto else P.CINZA)
+
+    LIMITE_DO_MEDIDOR = 0.2           # abaixo disto o medidor extra pisca (garrafa quase vazia)
+
+    def _medidor_extra(self, ui, especial):
+        """O medidor que o especial pede (o café da Virada de Noite), logo abaixo da barra do especial."""
+        medidor = especial.medidor_extra
+        if medidor is None:
+            return
+        valor, maximo, cor = medidor
+        fracao = valor / maximo if maximo else 0.0
+        if fracao < self.LIMITE_DO_MEDIDOR and int(self.tempo * 6) % 2:
+            cor = P.VERM
+        x = 58 + fonte(11).size("ESPECIAL PRONTO! (ESPAÇO)")[0] + 8
+        barra(ui, (x, 46, 60, 6), fracao, cor, cor)
+        texto(ui, f"{valor}/{maximo}", (x + 64, 42), P.BRANCO, 11)
+
+    def _contadores(self, ui, jogo):
+        """Contadores das habilidades que têm um (COMBO 23/50, LINHAS 120), à direita, embaixo dos do placar."""
+        y = 60
+        for habilidade in jogo.jogador.habilidades:
+            contador = habilidade.contador
+            if contador is not None:
+                texto(ui, contador, (L - 6, y), P.OURO, 11, ancora="topright")
+                y += 12
 
     def _vaga(self, ui, x, y, coisa, tam=22):
         no_maximo = coisa is not None and coisa.no_maximo
@@ -165,9 +193,9 @@ class Hud:
             return
         img = icone(coisa.ICONE, tam - 6)
         ui.blit(img, img.get_rect(center=(x + tam // 2, y + tam // 2)))
-        cafe = getattr(coisa, "fracao_cafe", None)
-        if cafe is not None and cafe < 1:              # recarga do café: véu que desce
-            h = int((tam - 2) * (1 - cafe))
+        recarga = getattr(coisa, "fracao_de_recarga", None)      # itens não têm; arma contínua devolve None
+        if recarga is not None and recarga < 1:        # arma recarregando: véu que vai subindo até o disparo
+            h = int((tam - 2) * (1 - recarga))
             veu = pygame.Surface((tam - 2, h), pygame.SRCALPHA)
             veu.fill((0, 0, 0, 120))
             ui.blit(veu, (x + 1, y + 1))
@@ -186,8 +214,13 @@ class Hud:
         pilula = pygame.Rect(0, 0, 74, 24)
         pilula.midtop = (L // 2, 9)
         moldura(ui, pilula, fundo=(22, 26, 52), raio=8, brilho=False)
-        texto(ui, placar.tempo_formatado, pilula.center, P.BRANCO, 23, contorno=None, ancora="center")
-        texto(ui, jogo.fase.NOME.upper(), (L // 2, 35), (210, 220, 255), 11, ancora="midtop")
+        restante = jogo.fase.restante
+        minutos, segundos = divmod(int(math.ceil(restante)), 60)
+        cor = P.VERM if restante <= jogo.fase.AVISO_DO_FIM else P.BRANCO     # contagem regressiva até os 20:00
+        texto(ui, f"{minutos:02d}:{segundos:02d}", pilula.center, cor, 23, contorno=None, ancora="center")
+        texto(ui, jogo.fase.titulo.upper(), (L // 2, 35), (210, 220, 255), 11, ancora="midtop")
+        texto(ui, f"Mini-chefes: {jogo.mini_chefes_derrotados}/{len(MINI_CHEFES)}", (L - 6, 48), P.CINZA, 11,
+              ancora="topright")
         moeda = icone("icones/moeda.png", 12)
         larg = max(1, int(12 * abs(math.cos(self.tempo * 3))))      # moeda girando
         valor = str(placar.moedas)
@@ -201,13 +234,12 @@ class Hud:
               P.OURO if combo > COMBO_ESPECIAL * 3 // 4 else P.CINZA, 11, ancora="topright")
 
     def _chefe(self, ui, jogo):
-        chefe = jogo.chefe
-        if chefe is None or not chefe.ativo:
-            return
-        r = pygame.Rect(0, 0, 280, 9)
-        r.midtop = (L // 2, 62)
-        texto(ui, chefe.rotulo_da_barra, (L // 2, r.top - 13), P.BRANCO, 11, ancora="midtop")
-        barra(ui, r, chefe.vida / chefe.vida_maxima, P.VERM, P.VERM2, segmentos=4)
+        """Uma barra por chefe em campo, a do mais antigo em cima (os chefes chegam no relógio e podem se juntar)."""
+        for i, chefe in enumerate(c for c in jogo.chefes if c.ativo):
+            r = pygame.Rect(0, 0, 280, 9)
+            r.midtop = (L // 2, 62 + i * self.ALTURA_DA_BARRA_DE_CHEFE)
+            texto(ui, chefe.rotulo_da_barra, (L // 2, r.top - 13), P.BRANCO, 11, ancora="midtop")
+            barra(ui, r, chefe.vida / chefe.vida_maxima, P.VERM, P.VERM2, segmentos=4)
 
     def _anuncios(self, ui, jogo):
         for i, (mensagem, restante) in enumerate(jogo.anuncios[-3:]):

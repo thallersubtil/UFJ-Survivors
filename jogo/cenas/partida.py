@@ -1,3 +1,5 @@
+import math
+
 import pygame
 
 from jogo.cenas.bau import CenaBau
@@ -16,7 +18,6 @@ from jogo.opcoes import OpcoesDePartida
 
 class CenaPartida(Cena):
     ESPERA_FIM = 1.5
-    ALCANCE_MIRA_AUTOMATICA = 700
 
     def __init__(self, app, classe_jogador, opcoes=None):
         super().__init__(app)
@@ -29,7 +30,7 @@ class CenaPartida(Cena):
 
     def tratar_evento(self, evento):
         if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 3:
-            self.jogo.jogador.rolar()
+            self.jogo.jogador.rolar(self.jogo)
             return
         if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
             modo = self.app.alternar_mira()
@@ -44,15 +45,18 @@ class CenaPartida(Cena):
         elif evento.key == pygame.K_SPACE:
             self.jogo.jogador.usar_especial(self.jogo)
         elif evento.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
-            self.jogo.jogador.rolar()
+            self.jogo.jogador.rolar(self.jogo)
 
     def _ler_entrada(self):
         teclas = pygame.key.get_pressed()
         x = (teclas[pygame.K_d] or teclas[pygame.K_RIGHT]) - (teclas[pygame.K_a] or teclas[pygame.K_LEFT])
         y = (teclas[pygame.K_s] or teclas[pygame.K_DOWN]) - (teclas[pygame.K_w] or teclas[pygame.K_UP])
         self.jogo.entrada.direcao = pygame.Vector2(x, y)
-        if self.app.modo_mira == "automatica":
-            alvo = self.jogo.inimigo_mais_proximo(self.jogo.jogador.posicao, self.ALCANCE_MIRA_AUTOMATICA)
+        self.jogo.entrada.segurando_especial = bool(teclas[pygame.K_SPACE])
+        if self.app.modo_mira == "automatica":         # o inimigo mais perto na tela inteira; sem ninguém, a última direção
+            tela = self.jogo.camera.retangulo
+            alcance = math.hypot(tela.width, tela.height) / 2
+            alvo = self.jogo.inimigo_mais_proximo(self.jogo.jogador.posicao, alcance)
             self.jogo.entrada.mira = pygame.Vector2(alvo.posicao) if alvo is not None else None
         else:
             self.jogo.entrada.mira = self.jogo.camera.para_mundo(pygame.mouse.get_pos())
@@ -65,6 +69,7 @@ class CenaPartida(Cena):
             return
         self._ler_entrada()
         self.jogo.atualizar(dt)
+        self._guardar_mini_chefes_conhecidos()
         self.hud.atualizar(dt, self.jogo)
         if self.jogo.terminou:
             return
@@ -75,6 +80,15 @@ class CenaPartida(Cena):
             self.app.empilhar(CenaNivel(self.app, self.jogo))
         elif self.jogo.baus_pendentes > 0:
             self.app.empilhar(CenaBau(self.app, self.jogo))
+
+    def _guardar_mini_chefes_conhecidos(self):
+        """Mini-chefe invocado pela primeira vez vai na hora para o progresso: deixa de ser misterioso mesmo que
+        o aluno saia da partida pelo menu."""
+        progresso = getattr(self.app, "progresso", None)
+        if progresso is None:
+            return
+        for chave in self.jogo.mini_chefes_conhecidos - progresso.mini_chefes_conhecidos:
+            progresso.conhecer_mini_chefe(chave)
 
     def desenhar(self, tela):
         self.jogo.desenhar(tela)

@@ -6,7 +6,7 @@ from jogo.inimigos.acoes_do_chefe import RaiosPelosOlhos
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.inimigos.lacaios_do_campus import LacaioDoCampus
 from jogo.inimigos.materias.arquitetura import ArquiteturaDeComputadores
-from jogo.inimigos.materias.calculo import CalculoI
+from jogo.inimigos.materias.calculo import CalculoI, CalculoII
 from jogo.inimigos.materias.estrutura_de_dados import EstruturaDeDadosEmC
 from jogo.inimigos.materias.poo import ProgramacaoOrientadaAObjetos
 from jogo.inimigos.materias.transformacao_digital import TransformacaoDigital
@@ -17,7 +17,7 @@ from jogo.projeteis.projeteis import ProjetilDaMateria
 from jogo.projeteis.tematicos import (Bumerangue, Carimbada, FrascoDeAcido, GolpeNoChao, Marca, PanelaoDeSopa, Poca,
                                       ProjetilTematico, arte_existe)
 
-MATERIAS = (CalculoI, ArquiteturaDeComputadores, EstruturaDeDadosEmC, TransformacaoDigital,
+MATERIAS = (CalculoI, CalculoII, ArquiteturaDeComputadores, EstruturaDeDadosEmC, TransformacaoDigital,
             ProgramacaoOrientadaAObjetos)
 
 
@@ -32,9 +32,11 @@ def invocar(jogo, nome, distancia=300):
 
 
 def atacar(jogo, chefe, vezes):
+    """Ataca e deixa passar o tempo da animação: a bandeja sai da mão no quadro do arremesso."""
     for _ in range(vezes):
         chefe.ataques += 1
         chefe.atacar(jogo)
+        chefe.cumprir_agenda(5.0, jogo)
 
 
 def artes_lancadas(jogo):
@@ -212,7 +214,7 @@ def test_reitor_carimba_indeferido_onde_o_aluno_esta(jogo_limpo):
     jogo = jogo_limpo()
     reitor = invocar(jogo, "reitor")
     atacar(jogo, reitor, 2)
-    assert {"oficio", "portaria", "caneta"} <= artes_lancadas(jogo)
+    assert {"oficio", "portaria", "logo_ufj"} <= artes_lancadas(jogo)
     carimbada, = novas(jogo, Carimbada)
     assert carimbada.posicao == jogo.jogador.posicao and arte_existe(Carimbada.ARTE_DA_MARCA)
     vida = jogo.jogador.vida
@@ -273,15 +275,13 @@ def test_feixe_de_abducao_e_um_golpe_no_chao_com_arte_propria(jogo_limpo):
     assert depois.get_bounding_rect().height > antes.get_bounding_rect().height      # a coluna de luz subiu
 
 
-def test_mini_ovni_atira_laser_e_monitor_arremessa_listas(jogo_limpo):
+def test_mini_ovni_atira_laser(jogo_limpo):
     jogo = jogo_limpo()
     jogo.jogador.imortal = True
     ovni = FabricaDeInimigos.criar("mini_ovni", jogo.jogador.posicao + (260, 0))
-    monitor = FabricaDeInimigos.criar("monitor_possuido", jogo.jogador.posicao + (300, 0))
     for _ in range(100):
         ovni.mover(1 / 30, jogo)
-        monitor.mover(1 / 30, jogo)
-    assert artes_lancadas(jogo) == {"laser", "oficio"}
+    assert artes_lancadas(jogo) == {"laser"}
 
 
 def test_marca_acompanha_o_dono_e_some(jogo_limpo):

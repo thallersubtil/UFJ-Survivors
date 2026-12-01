@@ -45,10 +45,21 @@ class CenaFimDeJogo(Cena):
 
     @staticmethod
     def motivo(jogo):
-        """Em que matéria o aluno reprovou: a do chefe atual ou, antes dele, a da prova."""
+        """A frase do fim: honras para quem chegou vivo aos 20:00 com os três chefes derrotados, "Fim do semestre!"
+        para quem derrotou os três e caiu antes; senão, onde o aluno reprovou (no chefe mais antigo em campo, na
+        prova que corria ou no fim do semestre)."""
+        if jogo.venceu:
+            if jogo.treino:                     # treino: acabou quando o chefe caiu
+                return ""
+            if jogo.honras:
+                return f"Fim do semestre com honras! Bônus de {_milhar(jogo.bonus_de_honras)} moedas."
+            return "Fim do semestre!"
         if jogo.chefe is not None and jogo.chefe.ativo:
             return f"Reprovado em {jogo.chefe.nome}."
-        return f"Reprovado em {jogo.fase.MATERIA}." if jogo.fase.MATERIA else "Reprovado."
+        prova = jogo.fase.prova_em_curso
+        if prova is None:
+            return "Reprovado: o semestre acabou."
+        return f"Reprovado em {prova.materia}."
 
     # ------------------------------------------------------------ regras
     def _salvar(self):
@@ -168,8 +179,10 @@ class CenaFimDeJogo(Cena):
             if self.tempo > 2.2 + i * 0.1:
                 texto(ui, valor, (x, y + 30), TINTA, 11, contorno=None)
         y += 48
-        if not self.jogo.venceu:
-            texto(ui, self.motivo(self.jogo), (b.x + 12, y), P.MARGEM, 11, contorno=None, media=True)
+        motivo = self.motivo(self.jogo)
+        if motivo:
+            texto(ui, motivo, (b.x + 12, y), (40, 150, 60) if self.jogo.venceu else P.MARGEM, 11, contorno=None,
+                  media=True)
             y += 14
         if self.conquistas:
             nomes = ", ".join(f"{c.NOME} (+{c.PREMIO})" for c in self.conquistas[:3])
@@ -205,7 +218,7 @@ class CenaFimDeJogo(Cena):
         if self.tempo > 3.0:
             aprovado = self.jogo.venceu
             k = ease_back(janela(self.tempo, 3.0, 0.3), 2.5)
-            marca = carimbo("APROVADO" if aprovado else "REPROVADO", (40, 150, 60) if aprovado else P.MARGEM, 14,
+            marca = carimbo("HONRAS" if self.jogo.honras else "APROVADO" if aprovado else "REPROVADO", (40, 150, 60) if aprovado else P.MARGEM, 14,
                             2.6 - 1.6 * k, 23)
             ui.blit(marca, marca.get_rect(center=(b.right - 110, b.bottom - 50)))
             if self.tempo < 3.15:

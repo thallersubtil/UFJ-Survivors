@@ -1,9 +1,9 @@
-"""Coisas que o herói pega no chão: notas (experiência), café, poção, moedas e baú."""
+"""Coisas que o herói pega no chão: notas (experiência), ímã, café, poção, moedas e baú."""
 import math
 from abc import ABC, abstractmethod
 
 from jogo.config import Cor
-from jogo.efeitos import TextoFlutuante
+from jogo.efeitos import ChoqueDaPilha, TextoFlutuante
 from jogo.nucleo.colisao import Colisao
 from jogo.nucleo.animacao import Animador
 from jogo.nucleo.desenho import desenhar_sprite
@@ -31,7 +31,7 @@ class Coletavel(Entidade, ABC):
         self.animador.atualizar(dt)
         jogador = jogo.jogador
         if self.MAGNETICO and not self.atraido and \
-                self.posicao.distance_to(jogador.posicao) <= jogador.alcance_coleta:
+                self.posicao.distance_to(jogador.posicao) <= jogador.alcance_coleta * jogador.multiplicador("coleta"):
             self.atraido = True
         if self.atraido:
             falta = jogador.posicao - self.posicao
@@ -44,6 +44,12 @@ class Coletavel(Entidade, ABC):
     @abstractmethod
     def ao_coletar(self, jogo):
         """Efeito de pegar o coletável."""
+
+    def puxar_experiencia(self):
+        """O Ímã (ou a Revisão para Prova) chamou: só o que é experiência atende. Os outros ficam onde estão."""
+
+    def puxar_pelo_ajudante(self):
+        """O pato de borracha do Programador passou por perto: notas e moedas vão até o aluno; o resto fica."""
 
     def altura_desenho(self):
         return self.ALTURA
@@ -69,17 +75,62 @@ class Nota(Coletavel):
         jogo.dar_experiencia(self.valor)
         Recursos.tocar("coleta", 0.2)
 
+    def puxar_experiencia(self):
+        self.atraido = True         # voa até o aluno de onde estiver
+
+    def puxar_pelo_ajudante(self):
+        self.atraido = True
+
     def altura_desenho(self):
         return 26 if self.valor >= 5 else self.ALTURA
 
 
+class Ima(Coletavel):
+    """Ímã que um inimigo deixa cair muito de vez em quando: puxa toda a experiência do mapa até o aluno."""
+
+    IMAGEM = "icones/ima.png"
+    ALTURA = 30
+
+    def ao_coletar(self, jogo):
+        jogo.puxar_experiencia()
+        jogo.adicionar(TextoFlutuante("ÍMÃ!", self.posicao, Cor.DESTAQUE, 20))
+        Recursos.tocar("coleta", 0.5)
+
+
 class CopoDeCafe(Coletavel):
+    """Café caído (de inimigos ou do pato de borracha): para o Programador, mais doses na garrafa da Virada de
+    Noite; para os outros, adianta o especial (cada especial decide em `ao_pegar_cafe`)."""
     IMAGEM = "sprites/cafe.png"
     ALTURA = 30
 
     def ao_coletar(self, jogo):
-        jogo.jogador.encher_cafe()
+        jogo.jogador.ao_pegar_cafe(jogo)
         jogo.adicionar(TextoFlutuante("CAFÉ!", self.posicao, Cor.CAFE, 18))
+        Recursos.tocar("coleta", 0.4)
+
+
+class PilhaCarregada(Coletavel):
+    """A pilha da Pilha Nova do Gamer: dá experiência extra e um choque nos inimigos em volta de onde foi pega. O
+    Ímã também a puxa."""
+    IMAGEM = "sprites/pilha_carregada/parado-1.png"   # um quadro só: a própria tira
+    ALTURA = 28
+    RAIO_DO_CHOQUE = 120
+    CHOQUE = 0.5                  # segundos parados
+    DANO_DO_CHOQUE = 4             # 30% (1% = 0,13, como o Controle)
+
+    def __init__(self, posicao, experiencia):
+        super().__init__(posicao)
+        self.experiencia = experiencia
+
+    def puxar_experiencia(self):
+        self.atraido = True
+
+    def ao_coletar(self, jogo):
+        jogo.dar_experiencia(self.experiencia)
+        for inimigo in jogo.inimigos_proximos(self.posicao, self.RAIO_DO_CHOQUE):
+            inimigo.travar(self.CHOQUE)
+            jogo.causar_dano(inimigo, self.DANO_DO_CHOQUE * jogo.jogador.multiplicador_dano)
+        jogo.adicionar(ChoqueDaPilha(self.posicao, self.RAIO_DO_CHOQUE))
         Recursos.tocar("coleta", 0.4)
 
 
@@ -103,6 +154,9 @@ class Moeda(Coletavel):
     def __init__(self, posicao, valor=1):
         super().__init__(posicao, raio=10)
         self.valor = valor
+
+    def puxar_pelo_ajudante(self):
+        self.atraido = True
 
     def ao_coletar(self, jogo):
         jogo.ganhar_moedas(self.valor)

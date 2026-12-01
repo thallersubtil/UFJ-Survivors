@@ -19,7 +19,7 @@ FAIXA_DA_BORDA = 0.2          # fração da largura do quadro, de cada lado, ond
 TAMANHO_MAXIMO = 0.08         # ilha com menos que isso da área do corpo é sobra, não parte do desenho
 # efeitos e personagens novos têm partículas soltas de propósito (faíscas, gotas de suor, aura)
 IGNORAR = {"golpe_claude", "estouro_pequi", "tiro_chatgpt", "tiro_chatgpt_alucinado", "folha_apostila",
-           "serpente_estelar", "metralhadora", "calouro", "cara_da_carona", "otaku", "otaku_ssj", "programador",
+           "serpente_estelar", "metralhadora", "calouro", "cara_da_carona", "otaku", "programador",
            "mestre_de_rpg", "monitor", "gamer", "caramelo"}
 
 
