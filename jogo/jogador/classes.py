@@ -68,7 +68,7 @@ class MestreDeRPG(Jogador):
     NOME = "Mestre de RPG"
     COR = (150, 80, 230)
     DESCRICAO = "Equilibrado. Joga dados que quicam e vive de críticos."
-    VIDA = 60
+    VIDA = 75
     VELOCIDADE = 205
     IMAGEM = "sprites/mestre_de_rpg.png"
     PASTA_SPRITE = "mestre_de_rpg"

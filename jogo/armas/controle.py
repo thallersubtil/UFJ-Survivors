@@ -12,7 +12,7 @@ class Controle(ArmaDeDisparo):
     EXCLUSIVA = True
     TODOS = 10 ** 6
     ATRIBUTOS = {
-        "dano": (6, 6, 7, 26),                # 60/60/72/260% (1% = 0,1)
+        "dano": (8, 8, 9, 34),                # 60/60/72/260% (1% = 0,13; balanço do M6: era 0,1)
         "quantidade": (4, 5, 5, 1),
         "perfuracao": (3, 4, 4, TODOS),
         "recarga": (1.33, 1.33, 1.13, 1.13),  # 80 e 68 quadros

@@ -116,7 +116,7 @@ class Stand(Especial):
     ICONE = "icones/stand.png"
     RECARGA = 80.0
     DURACAO = 6.0
-    DANO = 13                         # por soco (190% do lightstick no nível 1)
+    DANO = 19                         # por soco (190%; 1% = 0,1, como o lightstick)
     PROTECAO = 0.70                   # multiplica o dano recebido
 
     def ativar(self, dono, jogo):
@@ -135,7 +135,7 @@ class ModoTurbo(Especial):
     ICONE = "icones/modo_turbo.png"
     RECARGA = 60.0
     DURACAO = 8.0
-    DANO_DA_DESCARGA = 30         # 300% (1% = 0,1, como o Controle)
+    DANO_DA_DESCARGA = 39         # 300% (1% = 0,13, como o Controle)
     TURBO = 2.0
     CRITICO = 0.50
     PRESSA = 1 / 1.5              # +50% de pressa

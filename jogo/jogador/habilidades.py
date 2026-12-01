@@ -44,7 +44,7 @@ class Spoiler(Habilidade):
     NOME = "Spoiler"
     ICONE = "icones/spoiler.png"
     CHANCE = (0.10, 0.15, 0.20)
-    DANO = (14, 18, 21)              # 200/250/300% do lightstick no nível 1
+    DANO = (20, 25, 30)              # 200/250/300% (1% = 0,1, como o lightstick)
     ESPERA = 1 / 6                   # no máximo um spoiler a cada 10 quadros
     ADIANTA_O_ESPECIAL = 1.0         # segundos a menos na recarga do especial a cada eliminação por spoiler
     DESCRICAO = "Cada acerto do lightstick tem 10% de chance de soltar um spoiler, que fere o inimigo; " \
@@ -421,8 +421,8 @@ class LevelUp(Habilidade):
     NOME = "LEVEL UP!"
     ICONE = "icones/level_up.png"
     DURACAO = 5.0
-    DANO = (10, 12.5, 15)                # 100/125/150% (1% = 0,1)...
-    DANO_POR_NIVEL = 0.1                 # ...mais 1% por nível do aluno
+    DANO = (13, 16.25, 19.5)             # 100/125/150% (1% = 0,13, como o Controle)...
+    DANO_POR_NIVEL = 0.13                # ...mais 1% por nível do aluno
     RAIO = (90, 112, 162)                # 25% maior no nível 2 e 80% no 3
     DESCRICAO = "A cada nível ganho, um anel elétrico te envolve por 5 s e fere quem encosta, mais forte quanto " \
                 "maior o seu nível."

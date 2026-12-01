@@ -116,7 +116,7 @@ class PilhaCarregada(Coletavel):
     ALTURA = 28
     RAIO_DO_CHOQUE = 120
     CHOQUE = 0.5                  # segundos parados
-    DANO_DO_CHOQUE = 3
+    DANO_DO_CHOQUE = 4             # 30% (1% = 0,13, como o Controle)
 
     def __init__(self, posicao, experiencia):
         super().__init__(posicao)

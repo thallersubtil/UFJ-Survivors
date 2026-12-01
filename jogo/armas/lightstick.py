@@ -15,7 +15,7 @@ class Lightstick(ArmaDeDisparo):
     DESCRICAO = "Arremessa dois lightsticks em leque, que giram, acertam quem estiver no caminho e voltam para a mão."
     EXCLUSIVA = True
     ATRIBUTOS = {
-        "dano": (10, 12, 17, 28),
+        "dano": (14, 17, 24, 39),             # 140/168/235/390% (1% = 0,1; balanço do M6: era 0,0714)
         "quantidade": (2, 3, 3, 4),
         "alcance": (260, 260, 340, 340),
         "recarga": (1.33, 1.33, 1.13, 1.13),

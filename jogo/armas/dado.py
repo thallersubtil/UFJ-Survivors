@@ -12,7 +12,7 @@ class DadoDeVinteLados(ArmaDeDisparo):
     DESCRICAO = "Joga um d20 que atravessa os inimigos e quica até 3 vezes: o número que sai multiplica o dano."
     EXCLUSIVA = True
     ATRIBUTOS = {
-        "dano": (1.0, 1.3, 1.3, 2.1),          # dano por ponto do dado: 40/52/52/67,6% (o 4º com a regra das supremas)
+        "dano": (1.5, 1.95, 1.95, 3.15),       # dano por ponto do dado: 40/52/52/84% com 1% = 0,0375 (balanço do M6: era 0,025)
         "quantidade": (1, 2, 2, 3),
         "raio": (14, 14, 18, 18),              # área 1,2 e 1,5
         "velocidade": (520, 520, 620, 620),
