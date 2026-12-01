@@ -25,6 +25,7 @@ class Otaku(Jogador):
     COR = (255, 79, 180)
     ARTE_DO_ESPECIAL = "especiais/otaku.png"
     DESCRICAO = "Resistente e lento. Arremessa lightsticks e chama o seu Stand."
+    FRASE = "I have the powers of God and anime on my side"
     VIDA = 80
     VELOCIDADE = 180
     IMAGEM = "sprites/otaku.png"
@@ -46,6 +47,7 @@ class Programador(Jogador):
     NOME = "Programador"
     COR = (70, 220, 110)
     DESCRICAO = "Ágil e frágil. Metralha teclas e vira a noite atirando código à base de café."
+    FRASE = "Todo dia é dia de quebrar a produção"
     VIDA = 50
     VELOCIDADE = 230
     IMAGEM = "sprites/programador.png"
@@ -68,6 +70,7 @@ class MestreDeRPG(Jogador):
     NOME = "Mestre de RPG"
     COR = (150, 80, 230)
     DESCRICAO = "Equilibrado. Joga dados que quicam e vive de críticos."
+    FRASE = "Fazer vozes femininas é seu talento secreto"
     VIDA = 75
     VELOCIDADE = 205
     IMAGEM = "sprites/mestre_de_rpg.png"
@@ -90,6 +93,7 @@ class Monitor(Jogador):
     NOME = "Monitor"
     COR = (225, 50, 60)
     DESCRICAO = "Paciente. Corrige com vistos que giram e se cura castigando quem chega perto."
+    FRASE = "Nada pelo povo, tudo pela bolsa"
     VIDA = 60
     VELOCIDADE = 200
     IMAGEM = "sprites/monitor.png"
@@ -112,6 +116,7 @@ class Gamer(Jogador):
     NOME = "Gamer"
     COR = (60, 150, 255)
     DESCRICAO = "Rápido e frágil. Metralha botões e sobe de nível com estilo."
+    FRASE = "Mestre em virar noites, ou jogando ou estudando"
     VIDA = 55
     VELOCIDADE = 235
     IMAGEM = "sprites/gamer.png"
@@ -134,6 +139,7 @@ class Calouro(Jogador):
     NOME = "Calouro"
     COR = (250, 200, 40)
     DESCRICAO = "Começa fraco, mas aprende rápido. Joga os alfinetes do mapa e faz a festa da calourada."
+    FRASE = '"Eu não sou calouro burro" - Calouro Burro'
     VIDA = 60
     VELOCIDADE = 215
     IMAGEM = "sprites/calouro.png"
@@ -175,6 +181,7 @@ class CaraDaCarona(Jogador):
     NOME = "Cara da Carona"
     COR = (40, 110, 220)
     DESCRICAO = "Todo mundo quer carona. Arranca o fusquinha azul e buzina até abrir caminho."
+    FRASE = "O herói nunca está atrasado, ele chega na hora que deve chegar"
     VIDA = 65
     VELOCIDADE = 195
     IMAGEM = "sprites/cara_da_carona.png"

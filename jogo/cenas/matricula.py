@@ -235,11 +235,14 @@ class CenaMatricula(Cena):
         """Ficha da classe no monitor: nome, descrição, barras e os três blocos (arma, habilidades, especial)."""
         fraco = (176, 190, 226)
         texto(ui, heroi.NOME.upper(), (r.x, r.y - 2), P.OURO, 23)
-        texto(ui, heroi.DESCRICAO, (r.x, r.y + 22), fraco, 11, contorno=None, media=True)
+        frase = quebrar(heroi.FRASE or heroi.DESCRICAO, fonte(11, True), r.w)[:2]
+        for j, linha in enumerate(frase):
+            texto(ui, linha, (r.x, r.y + 21 + j * 10), fraco, 11, contorno=None, media=True)
+        sobra = 8 if len(frase) > 1 else 0          # frase em duas linhas empurra as barras um pouco
         for i, (nome, valor, maximo, cor) in enumerate((("Vida", heroi.VIDA, self.VIDA_MAXIMA_BARRA, P.VERM),
                                                         ("Velocidade", heroi.VELOCIDADE, self.VELOCIDADE_MAXIMA_BARRA,
                                                          P.AZUL))):
-            y = r.y + 38 + i * 13
+            y = r.y + 38 + sobra + i * (13 - sobra // 4)
             texto(ui, nome, (r.x, y), fraco, 11, contorno=None, media=True)
             barra(ui, (r.x + 66, y + 2, r.w - 100, 8), valor / maximo, cor)
             texto(ui, str(round(valor)), (r.right, y), P.BRANCO, 11, contorno=None, ancora="topright")
