@@ -204,7 +204,7 @@ class CafeFrio(Inimigo):
         self.ir_em_direcao(jogo.jogador.posicao, dt)
 ```
 
-Para ele aparecer, acrescente `(tempo_em_segundos, "cafe_frio")` em `APRESENTACOES` do `Semestre` (`jogo/fase.py`). Sem `DANO`, ele herda o de `Inimigo` (5); o encostão de verdade é `DANO x FRACAO_DO_DANO` (0,6 para lacaios, 0,7 para mini-chefes, 1 para os professores), o fator de calibração de cada família.
+Para ele aparecer, acrescente `(tempo_em_segundos, "cafe_frio", 1.0)` (o último número é o peso no sorteio) em `APRESENTACOES` do `Semestre` (`jogo/fase.py`), na posição certa: a lista fica em ordem de tempo. Sem `DANO`, ele herda o de `Inimigo` (5); o encostão de verdade é `DANO x FRACAO_DO_DANO` (0,6 para lacaios, 0,7 para mini-chefes, 1 para os professores), o fator de calibração de cada família.
 
 ## Como criar uma matéria (ou um chefe) novo
 
