@@ -383,8 +383,8 @@ Edite o que quiser e me devolva o arquivo. Só os textos: os números do jogo n�
 ### Técnico do Laboratório
 - Onde: nos Laboratórios
 - Fala ao ser invocado: TÉCNICO VAI AONDE QUER!
-- Ataque: Resultado dos próprios experimentos: enorme, verde, vai aonde quer. Arremessa seringas (a seringa sai no quadro do arremesso) e frascos de ácido ("Experimento!") e regenera o tempo todo.
-- Segunda fase, a fúria (40% da vida, "FÚRIA!", anúncio "O Técnico do Laboratório entrou em fúria!"; não passa nem quando ele regenera): mais rápido, três seringas por vez e, de três em três ataques, ergue os punhos e soca o chão em volta dele ("ESMAGOU!").
+- Ataque: Resultado dos próprios experimentos: enorme, verde, vai aonde quer. Arremessa seringas (a seringa sai no quadro do arremesso) e frascos de ácido ("Experimento!").
+- Segunda fase, a fúria (40% da vida, "FÚRIA!", anúncio "O Técnico do Laboratório entrou em fúria!"): mais rápido, três seringas por vez e, de três em três ataques, ergue os punhos e soca o chão em volta dele ("ESMAGOU!").
 - Lacaios: Cobaia — Rato de laboratório que tomou o que não devia. Rápido e frágil.
 - Vida base: 2100 | Moedas ao cair: 30
 

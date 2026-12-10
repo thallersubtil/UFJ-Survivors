@@ -14,6 +14,7 @@ from jogo.config import Cor
 from jogo.efeitos import TextoFlutuante
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.inimigos.inimigo import Inimigo
+from jogo.nucleo.navegacao import Navegador
 from jogo.nucleo.recursos import Recursos
 from jogo.nucleo.desenho import desenhar_faixa_de_aviso
 from jogo.projeteis.do_campus import (ColunaDeFogo, FeixeDeAbducao, MordidaDaToca, Multa, OndaDeChoque, PapelDoProerd,
@@ -314,7 +315,6 @@ class MiniChefe(Inimigo):
     MOEDAS = 30
     INTERVALO_ATAQUE = 2.4
     GUARDA = 780                 # até onde ele segue o aluno, contado do posto
-    CURA_NO_POSTO = 0.04         # fração da vida por segundo que recupera quando o aluno foge
     COR = (255, 170, 60)
     GANHO_VELOCIDADE = 0.04      # o tempo de partida mexe pouco na velocidade dele
     TENACIDADE = 1.0             # nada puxa, atrasa ou prende um mini-chefe no meio do ataque
@@ -336,6 +336,7 @@ class MiniChefe(Inimigo):
         self.vida_maxima *= self.FRACAO_DA_VIDA
         self.vida = self.vida_maxima
         self.posto = pygame.Vector2(posicao)
+        self.navegador = Navegador()             # contorna as construções, na perseguição e na volta ao posto
         self.solta_bau = True
         self.reposiciona = False
         self.ataques = 0
@@ -393,9 +394,8 @@ class MiniChefe(Inimigo):
             self.entrar_na_segunda_fase(jogo)
         self.cumprir_agenda(dt, jogo)
         parado = self._avancar_cena(dt)
-        if jogo.jogador.posicao.distance_to(self.posto) > self.GUARDA:      # o aluno fugiu: volta e se recupera
-            self.ir_em_direcao(self.posto, dt)
-            self.curar(self.vida_maxima * self.CURA_NO_POSTO * dt)
+        if jogo.jogador.posicao.distance_to(self.posto) > self.GUARDA:      # o aluno fugiu: volta para o posto
+            self.caminhar_ate(self.posto, jogo, dt)
             return
         if not parado:
             self.perseguir(dt, jogo)
@@ -473,8 +473,12 @@ class MiniChefe(Inimigo):
             return self._cena[0]
         return self.ANDAR_DA_SEGUNDA_FASE if self.segunda_fase else "andar"
 
+    def caminhar_ate(self, alvo, jogo, dt, velocidade=None):
+        """Anda até o alvo contornando as construções."""
+        self.ir_em_direcao(self.navegador.proximo_ponto(self.posicao, alvo, self.raio, jogo, dt), dt, velocidade)
+
     def perseguir(self, dt, jogo):
-        self.ir_em_direcao(jogo.jogador.posicao, dt)
+        self.caminhar_ate(jogo.jogador.posicao, jogo, dt)
 
     def mirar(self, jogo):
         rumo = jogo.jogador.posicao - self.posicao
@@ -651,7 +655,7 @@ class TiaDaCantina(MiniChefe):
         self._espera_conchada -= dt
         self._espera_respingo -= dt
         self.mostrar("girar", int(self._giro * 14) % 4)
-        self.ir_em_direcao(jogo.jogador.posicao, dt, self.velocidade * self.VELOCIDADE_DO_GIRO)
+        self.caminhar_ate(jogo.jogador.posicao, jogo, dt, self.velocidade * self.VELOCIDADE_DO_GIRO)
         perto = self.posicao.distance_to(jogo.jogador.posicao) <= self.ALCANCE_DO_GIRO + jogo.jogador.raio
         if perto and self._espera_conchada <= 0:
             self._espera_conchada = self.INTERVALO_DO_GIRO
@@ -818,9 +822,9 @@ class Bibliotecaria(MiniChefe):
 
 @FabricaDeInimigos.registrar("tecnico_do_laboratorio")
 class TecnicoDoLaboratorio(MiniChefe):
-    """Resultado dos próprios experimentos: enorme, verde, vai aonde quer. Arremessa seringas e regenera o tempo
-    todo. Com pouca vida entra em fúria (a segunda fase dele, que não passa nem quando ele se recupera): fica
-    mais rápido, arremessa três seringas de cada vez e soca o chão em volta dele."""
+    """Resultado dos próprios experimentos: enorme, verde, vai aonde quer. Arremessa seringas. Com pouca vida
+    entra em fúria (a segunda fase dele): fica mais rápido, arremessa três seringas de cada vez e soca o chão em
+    volta dele."""
 
     NOME = "Técnico do Laboratório"
     LOCAL = "LABORATORIOS MULTI"
@@ -834,7 +838,6 @@ class TecnicoDoLaboratorio(MiniChefe):
     DANO = 18
     COR = (130, 240, 90)
     INTERVALO_ATAQUE = 2.2
-    REGENERACAO = 0.006          # fração da vida por segundo, sempre
     FURIA_ABAIXO_DE = 0.4        # fração da vida em que ele se enfurece
     RAIO_DO_ACIDO = 85
     DANO_DO_ACIDO = 12
@@ -859,9 +862,8 @@ class TecnicoDoLaboratorio(MiniChefe):
         return self.INTERVALO_ATAQUE * (0.6 if self.em_furia else 1)
 
     def perseguir(self, dt, jogo):
-        self.curar(self.vida_maxima * self.REGENERACAO * dt)
-        self.ir_em_direcao(jogo.jogador.posicao, dt,
-                           self.velocidade * (self.VELOCIDADE_EM_FURIA if self.em_furia else 1))
+        self.caminhar_ate(jogo.jogador.posicao, jogo, dt,
+                          self.velocidade * (self.VELOCIDADE_EM_FURIA if self.em_furia else 1))
 
     def atacar(self, jogo):
         if self.em_furia and self.ataques % 3 == 0:
@@ -1046,7 +1048,7 @@ class LoboGuara(MiniChefe):
             self.mostrar("cavar", min(3, int((1 - falta / self.TEMPO_CAVANDO) * 4)))
             self._toca = ["escondido", self.TEMPO_ESCONDIDO] if falta <= 0 else [etapa, falta]
         elif etapa == "escondido":                           # um montinho de terra corre atrás do aluno
-            self.ir_em_direcao(jogo.jogador.posicao, dt, self.velocidade * self.VELOCIDADE_ESCONDIDO)
+            self.caminhar_ate(jogo.jogador.posicao, jogo, dt, self.velocidade * self.VELOCIDADE_ESCONDIDO)
             self._espera_rastro -= dt
             if self._espera_rastro <= 0:
                 self._espera_rastro = self.INTERVALO_DO_RASTRO
@@ -1060,8 +1062,11 @@ class LoboGuara(MiniChefe):
             self._toca = None if falta <= 0 else [etapa, falta]
 
     def emergir(self, jogo):
-        """Sai do chão bem debaixo do aluno: o chão racha primeiro, então dá para pular fora."""
-        self.posicao = pygame.Vector2(jogo.jogador.posicao)
+        """Sai do chão bem debaixo do aluno (ou onde chegou, se não couber ali): o chão racha primeiro, então dá
+        para pular fora."""
+        aluno = pygame.Vector2(jogo.jogador.posicao)
+        if not jogo.mapa.bloqueado(aluno, self.raio) and self.navegador.alcanca(aluno, self.posto, self.raio, jogo):
+            self.posicao = aluno
         self._toca = ["emergindo", self.TEMPO_EMERGINDO]
         jogo.adicionar(MordidaDaToca(self.posicao, self.RAIO_DA_MORDIDA, self.DANO_DA_MORDIDA * self.fator_de_dano))
         self.agendar(MordidaDaToca.AVISO, lambda j: self.anel(j, 8, 230, 9, "osso", giro=22.5))
@@ -1270,7 +1275,7 @@ class Agroboy(Motorizado):
         elif self.arrancada.ativa:
             self.arrancada.avancar(dt, self, jogo)
         else:
-            self.ir_em_direcao(jogo.jogador.posicao, dt, self.velocidade_atual)
+            self.caminhar_ate(jogo.jogador.posicao, jogo, dt, self.velocidade_atual)
 
     def escolher_animacao(self):
         return "laco" if self.laco.ativo else super().escolher_animacao()
@@ -1377,12 +1382,24 @@ class GoticaTrevosa(MiniChefe):
             self.anel(jogo, 10, 220, 10, "coracao_preto", "rosa_negra", giro=18 * self.ataques)
 
     def _reaparecer(self, jogo):
-        lado = pygame.Vector2(self.DISTANCIA_DO_SUSTO, 0).rotate(jogo.rng.uniform(0, 360))
+        destino = self._lugar_para_reaparecer(jogo)
         self.marcar(jogo, "nuvem_de_morcegos", 110, duracao=0.7)                 # some numa nuvem...
-        self.posicao = jogo.mapa.empurrar(jogo.jogador.posicao + lado, self.raio)
+        self.posicao = destino
         self.marcar(jogo, "nuvem_de_morcegos", 110, duracao=0.7)                 # ...e sai de outra
         self.falar(jogo, "Achei você <3")
         self.anel(jogo, 10, 220, 10, "coracao_preto", "rosa_negra", giro=18 * self.ataques)
+
+    def _lugar_para_reaparecer(self, jogo):
+        """Um ponto em volta do aluno, dentro do campus, fora dos prédios e de onde ela consiga sair andando; sem
+        nenhum, fica onde está."""
+        inicio = jogo.rng.uniform(0, 360)
+        campus = jogo.arena.inflate(-2 * self.raio, -2 * self.raio)
+        for angulo in range(0, 360, 30):
+            ponto = jogo.jogador.posicao + pygame.Vector2(self.DISTANCIA_DO_SUSTO, 0).rotate(inicio + angulo)
+            if (campus.collidepoint(ponto) and not jogo.mapa.bloqueado(ponto, self.raio)
+                    and self.navegador.alcanca(ponto, self.posto, self.raio, jogo)):
+                return ponto
+        return self.posicao
 
     def vodu(self, jogo):
         self.encenar("vodu", self.TEMPO_DO_VODU, parado=True)
@@ -1453,7 +1470,7 @@ class ETDeVarginha(MiniChefe):
         if not self.segunda_fase:
             super().perseguir(dt, jogo)
             return
-        self.ir_em_direcao(jogo.jogador.posicao, dt, self.velocidade * self.VELOCIDADE_NO_DISCO)
+        self.caminhar_ate(jogo.jogador.posicao, jogo, dt, self.velocidade * self.VELOCIDADE_NO_DISCO)
         self.puxar_com_o_raio(dt, jogo)
 
     def puxar_com_o_raio(self, dt, jogo):
@@ -1491,7 +1508,8 @@ class LeaoDoProerd(MiniChefe):
     morrem de medo dele; os cães seguem o rastro do aluno.
 
     Com metade da vida acaba a palestra (segunda fase): tira o bastão de beisebol, que mira, avança e bate
-    forte, e come os malandros para recuperar vida."""
+    forte, e come os malandros para recuperar vida. É o único mini-chefe que se cura, e só
+    comendo."""
 
     NOME = "Leão do PROERD"
     LOCAL = "AUDITORIO"

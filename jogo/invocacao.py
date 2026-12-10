@@ -6,6 +6,7 @@ import pygame
 from jogo.config import Cor
 from jogo.inimigos.fabrica import FabricaDeInimigos
 from jogo.nucleo.entidade import Entidade
+from jogo.nucleo.navegacao import Navegador
 from jogo.nucleo.recursos import Recursos
 
 
@@ -79,7 +80,7 @@ class LocalDeInvocacao(Entidade):
             self.invocar(jogo)
 
     def invocar(self, jogo):
-        chegada = jogo.fase.posicao_de_nascimento(jogo)       # logo fora da tela: ele entra andando
+        chegada = self.ponto_de_chegada(jogo)                 # no círculo, perto do aluno, sem prédio no meio
         chefe = FabricaDeInimigos.criar(self.nome_do_inimigo, chegada, jogo.escala_dos_mini_chefes)
         chefe.posto = pygame.Vector2(self.posicao)            # o lugar que ele guarda é o do círculo
         jogo.abrir_espaco(jogo.jogador.posicao, chefe.GUARDA)    # como na chegada de um chefe, só em volta do aluno
@@ -87,9 +88,30 @@ class LocalDeInvocacao(Entidade):
         chefe.ao_chegar(jogo)
         jogo.chefe_a_apresentar = chefe          # a partida para e ele é apresentado, como os chefes das provas
         jogo.conhecer_mini_chefe(self.nome_do_inimigo)      # deixa de ser misterioso, nesta partida e nas próximas
+        chefe.marcar(jogo, "poeira", 70, chefe.posicao + (0, chefe.raio), duracao=0.7)
         Recursos.tocar("especial", 0.6)
         self.remover()
         return chefe
+
+    DISTANCIA_DE_CHEGADA = 110   # espaço entre o corpo do mini-chefe e o do aluno quando ele aparece
+    FOLGA_DE_CHEGADA = 14        # espaço a mais entre ele e as construções
+    VOLTAS_DE_CHEGADA = 5        # quantas voltas, cada vez mais longe do aluno, são tentadas
+    PASSO_DE_CHEGADA = 60
+
+    def ponto_de_chegada(self, jogo):
+        """Onde o mini-chefe aparece: o ponto mais perto do meio do círculo, a uma distância pequena do aluno,
+        em que o corpo inteiro cabe, dentro do campus e sem construção entre os dois."""
+        aluno, raio = jogo.jogador, self.classe.RAIO
+        campus = jogo.arena.inflate(-2 * raio, -2 * raio)
+        for volta in range(self.VOLTAS_DE_CHEGADA):
+            distancia = aluno.raio + raio + self.DISTANCIA_DE_CHEGADA + volta * self.PASSO_DE_CHEGADA
+            pontos = [aluno.posicao + pygame.Vector2(distancia, 0).rotate(angulo) for angulo in range(0, 360, 15)]
+            pontos.sort(key=self.posicao.distance_to)
+            for ponto in pontos:
+                if (campus.collidepoint(ponto) and not jogo.mapa.bloqueado(ponto, raio + self.FOLGA_DE_CHEGADA)
+                        and Navegador.caminho_livre(jogo, ponto, aluno.posicao, aluno.raio)):
+                    return ponto
+        return jogo.mapa.empurrar(self.posicao, raio + self.FOLGA_DE_CHEGADA)
 
     def esta_visivel(self, camera):
         return camera.visivel(self.posicao, 220)
