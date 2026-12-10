@@ -135,6 +135,11 @@ class Predio(Entidade):
     def desenhar(self, tela, camera):
         tela.blit(self.imagem, camera.para_tela(self.canto))
 
+    def perto(self, centro, raio):
+        """O círculo encosta no retângulo em volta do prédio? (conta barata, antes da do contorno exato)"""
+        c = self.contorno
+        return c.left - raio <= centro[0] <= c.right + raio and c.top - raio <= centro[1] <= c.bottom + raio
+
     def empurrar(self, centro, raio):
         return Colisao.empurrar_para_fora(centro, raio, self.poligono)
 
@@ -182,7 +187,8 @@ class Mapa(ABC):
         return posicao
 
     def bloqueado(self, posicao, raio):
-        return any(Colisao.circulo_poligono(posicao, raio, o.poligono) for o in self.obstaculos_perto(posicao, raio))
+        return any(o.perto(posicao, raio) and Colisao.circulo_poligono(posicao, raio, o.poligono)
+                   for o in self.obstaculos_perto(posicao, raio))
 
 
 class MapaUFJ(Mapa):

@@ -53,6 +53,7 @@ jogo/fase.py           Fase (abstrata) e Semestre: uma linha do tempo de 20 min 
                        chefes (5, 10 e 15 min) e a reta final, que mata o aluno por volta dos 20:00
 jogo/mapa.py           Mapa (abstrata), MapaUFJ, Predio (obstáculo), Decoracao; jogo/cenario.py: pátio genérico
 jogo/nucleo/animacao.py  Animacao e Animador (composição: personagens contêm um Animador)
+jogo/nucleo/navegacao.py  Navegador: como os mini-chefes contornam os prédios (A*; composição)
 jogo/nucleo/           Entidade, SerVivo, Colisao, Camera, GradeEspacial, Recursos (arte/som com substitutos), desenho
 jogo/jogador/          Jogador (abstrata), classes.py (as 7 classes), Habilidade (abstrata) e as 21 habilidades
                        (habilidades.py), ReageAoJogo (os ganchos que itens e habilidades têm), GarrafaDeCafe (a munição),

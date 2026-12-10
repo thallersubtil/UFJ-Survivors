@@ -157,20 +157,67 @@ def test_invocar_abre_espaco_em_volta_do_aluno_como_a_chegada_de_um_chefe(jogo_l
     assert len(novos) == mini.LACAIOS_NA_CHEGADA                   # os lacaios dele chegam depois da limpeza
 
 
-def test_mini_chefe_invocado_entra_pela_borda_da_tela(jogo_limpo):
-    jogo = jogo_limpo()
+def invocar_no_campus(nome):
+    from jogo.fase import Semestre as Fase
+    jogo = Jogo(Programador, fase=Fase(), mapa=MapaUFJ.carregar(), semente=5)
+    jogo.fase.atualizar = lambda dt, jogo: None                 # só o mini-chefe importa aqui
     jogo.jogador.imortal = True
-    local = LocalDeInvocacao(jogo.jogador.posicao, "reitor")
-    jogo.adicionar(local)
+    jogo.jogador.armas.clear()
+    local = jogo.fase.abrir_invocacao(jogo, nome, anunciar=False)
     jogo._incorporar_novas()
-    jogo.camera.seguir(jogo.jogador.posicao)
-    chefe = local.invocar(jogo)
-    assert not jogo.camera.retangulo.collidepoint(chefe.posicao)             # nasce fora da tela...
-    assert chefe.posicao.distance_to(jogo.jogador.posicao) > 500
-    assert chefe.posto == local.posicao                                      # ...mas guarda o lugar do círculo
-    for _ in range(150):
+    jogo.jogador.posicao = pygame.Vector2(local.posicao)
+    return jogo, local, local.invocar(jogo)
+
+
+@pytest.mark.parametrize("nome", MINI_CHEFES)
+def test_mini_chefe_nasce_no_circulo_perto_do_aluno_e_fora_dos_predios(nome):
+    from jogo.nucleo.navegacao import Navegador
+    for desvio in ((0, 0), (80, 0), (-80, 0), (0, 80), (0, -80)):              # em qualquer canto do círculo
+        jogo, local, _ = invocar_no_campus(nome)
+        jogo.jogador.posicao = jogo.mapa.empurrar(local.posicao + desvio, jogo.jogador.raio)
+        ponto = local.ponto_de_chegada(jogo)
+        longe = ponto.distance_to(jogo.jogador.posicao)
+        assert longe >= local.classe.RAIO + jogo.jogador.raio + 100            # não nasce em cima do aluno...
+        assert longe <= 320                                                    # ...mas pertinho
+        assert not jogo.mapa.bloqueado(ponto, local.classe.RAIO)
+        assert Navegador.caminho_livre(jogo, ponto, jogo.jogador.posicao, jogo.jogador.raio)
+
+
+def test_mini_chefe_invocado_guarda_o_lugar_do_circulo():
+    _, local, chefe = invocar_no_campus("leao_do_proerd")
+    assert chefe.posto == local.posicao
+
+
+@pytest.mark.parametrize("nome, de_onde", [("reitor", (1700, 1800)), ("reitor", (1300, 1560)),
+                                           ("leao_do_proerd", (1330, 2650)), ("leao_do_proerd", (1600, 1960))])
+def test_mini_chefe_contorna_os_predios_ate_o_aluno(nome, de_onde):
+    """Os pontos em que o Reitor e o Leão ficavam presos, andando em linha reta contra o prédio."""
+    jogo, local, chefe = invocar_no_campus(nome)
+    chefe.posicao = jogo.mapa.empurrar(de_onde, chefe.raio)
+    for _ in range(40 * 30):
+        jogo.jogador.posicao = pygame.Vector2(local.posicao)
         jogo.atualizar(1 / 30)
-    assert jogo.camera.retangulo.collidepoint(chefe.posicao)                 # e vem andando até o aluno
+        if chefe.posicao.distance_to(local.posicao) < 130:
+            return
+    pytest.fail(f"{nome} ficou preso em {chefe.posicao}")
+
+
+def test_mini_chefe_contorna_os_predios_na_volta_ao_posto():
+    jogo, local, chefe = invocar_no_campus("leao_do_proerd")
+    chefe.posicao = jogo.mapa.empurrar((1330, 2650), chefe.raio)
+    jogo.jogador.posicao = local.posicao + (0, 2000)                           # o aluno fugiu
+    for _ in range(40 * 30):
+        chefe.atualizar(1 / 30, jogo)
+    assert chefe.posicao.distance_to(local.posicao) < 30
+
+
+def test_gotica_so_reaparece_onde_consegue_sair_andando():
+    jogo, local, chefe = invocar_no_campus("gotica_trevosa")
+    jogo.jogador.posicao = pygame.Vector2(1872, 5008)                          # um vão fechado entre prédios
+    for _ in range(40):
+        chefe._reaparecer(jogo)
+        assert not jogo.mapa.bloqueado(chefe.posicao, chefe.raio)
+        assert chefe.navegador.alcanca(chefe.posicao, chefe.posto, chefe.raio, jogo)
 
 
 def test_chefes_e_mini_chefes_nao_sao_puxados_nem_atrasados(jogo_limpo):
@@ -321,15 +368,30 @@ def test_mini_chefe_ataca_guarda_o_posto_e_deixa_bau(jogo_limpo, nome):
     chefe.possuir(5)
     assert chefe.assustado == 0 and chefe.possuido == 0
     chefe.vida = chefe.vida_maxima / 2
-    jogo.jogador.posicao = chefe.posto + (chefe.GUARDA + 900, 0)      # o aluno foge: ele volta e se cura
+    jogo.jogador.posicao = chefe.posto + (chefe.GUARDA + 900, 0)      # o aluno foge: ele volta, sem se curar
     for _ in range(120):
         jogo.atualizar(1 / 30)
-    assert chefe.vida > chefe.vida_maxima / 2
+    assert chefe.vida == chefe.vida_maxima / 2
     jogo.marcados.add(chefe.CHAVE)
     assert jogo.causar_dano(chefe, 10 ** 6)
     jogo._incorporar_novas()
     assert any(type(e).__name__ == "Bau" for e in jogo.entidades)
     assert "mini_chefe" in jogo.marcos and chefe.CHAVE not in jogo.marcados
+
+
+@pytest.mark.parametrize("nome", MINI_CHEFES)
+@pytest.mark.parametrize("fracao", (0.9, 0.3))
+def test_na_luta_so_o_leao_recupera_vida_nas_duas_fases(jogo_limpo, nome, fracao):
+    jogo = jogo_limpo()
+    jogo.jogador.imortal = True
+    jogo.jogador.armas.clear()
+    chefe = FabricaDeInimigos.criar(nome, jogo.jogador.posicao + (200, 0))
+    jogo.adicionar(chefe)
+    jogo._incorporar_novas()
+    chefe.vida = antes = chefe.vida_maxima * fracao
+    for _ in range(20 * 30):
+        jogo.atualizar(1 / 30)
+    assert (chefe.vida > antes) == (nome == "leao_do_proerd" and fracao < 0.5)      # ele come na segunda fase
 
 
 def test_multa_da_bibliotecaria_tira_moedas(jogo_limpo):

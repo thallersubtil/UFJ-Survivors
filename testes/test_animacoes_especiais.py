@@ -381,7 +381,7 @@ def test_tecnico_arremessa_a_seringa_no_quadro_do_arremesso(jogo_limpo):
     assert {p.arte for p in novas(jogo, ProjetilTematico)} == {"seringa"}
 
 
-def test_furia_do_tecnico_e_a_segunda_fase_e_nao_passa_quando_ele_regenera(jogo_limpo):
+def test_furia_do_tecnico_e_a_segunda_fase_e_nao_passa_com_a_vida_cheia(jogo_limpo):
     jogo = jogo_limpo()
     tecnico = criar(jogo, "tecnico_do_laboratorio")
     assert not tecnico.em_furia and tecnico.escolher_animacao() == "andar"
