@@ -98,7 +98,7 @@ Materia (abstrata: ataques)     -> CalculoI, CalculoII, ArquiteturaDeComputadore
                                    TransformacaoDigital, ProgramacaoOrientadaAObjetos   jogo/inimigos/materias/
 AcaoDoChefe (abstrata)          -> Investida, Rajada   jogo/inimigos/acoes_do_chefe.py
 Mapa (abstrata)                 -> MapaUFJ, Cenario   jogo/mapa.py, jogo/cenario.py
-Cena (abstrata)                 -> 8 telas            jogo/cenas/
+Cena (abstrata)                 -> todas as telas     jogo/cenas/
 Placar, Ranking, RegistroRanking                      jogo/placar.py, jogo/ranking.py
 FabricaDeInimigos, Colisao, Camera, GradeEspacial, Recursos, Animacao, Animador
 ```
@@ -177,7 +177,7 @@ Uma fase só, `Semestre(Fase)`, com a linha do tempo inteira. O calendário (`CA
 
 ## 10. Testes
 
-`pytest -q` roda 855 testes sem abrir janela, um arquivo por assunto em `testes/`. Antes de qualquer commit, todos têm que passar.
+`pytest -q` roda 897 testes sem abrir janela, um arquivo por assunto em `testes/`. Antes de qualquer commit, todos têm que passar.
 
 ## 11. O que ainda está aberto
 
